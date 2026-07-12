@@ -8,6 +8,7 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import {
   openSystemSettings,
+  placeLabelFor,
   resolveLocationIfGranted,
   resolveLocationOrFallback,
   OXY_FALLBACK,
@@ -39,10 +40,14 @@ export function LocationGateScreen() {
   useEffect(() => {
     let active = true;
     resolveLocationIfGranted()
-      .then((coords) => {
+      .then(async (coords) => {
         if (!active) return;
-        if (coords) setLocation(coords);
-        else setChecking(false);
+        if (coords) {
+          const label = await placeLabelFor(coords);
+          if (active) setLocation(coords, label ?? undefined);
+        } else {
+          setChecking(false);
+        }
       })
       .catch(() => active && setChecking(false));
     return () => {
@@ -55,7 +60,9 @@ export function LocationGateScreen() {
     const result = await resolveLocationOrFallback();
     setBusy(false);
     if (result.kind === "gps") {
-      setLocation({ lat: result.lat, lng: result.lng });
+      const coords = { lat: result.lat, lng: result.lng };
+      const label = await placeLabelFor(coords);
+      setLocation(coords, label ?? undefined);
       return; // session phase flips the navigator to Discover
     }
     setAsked(true);
@@ -102,7 +109,7 @@ export function LocationGateScreen() {
             {NEIGHBORHOODS.map((n) => (
               <Pressable
                 key={n.label}
-                onPress={() => setLocation(n.coords)}
+                onPress={() => setLocation(n.coords, n.label)}
                 style={styles.neighborhood}
               >
                 <Text style={styles.neighborhoodLabel}>{n.label}</Text>

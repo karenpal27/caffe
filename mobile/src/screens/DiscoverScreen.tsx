@@ -30,7 +30,7 @@ import type { RootStackParamList } from "../navigation";
 export function DiscoverScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList, "Discover">>();
-  const { location, clearLocation, signOut } = useSession();
+  const { location, locationLabel, clearLocation, signOut } = useSession();
   const [recs, setRecs] = useState<Recommendation[] | null>(null);
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
@@ -95,7 +95,7 @@ export function DiscoverScreen() {
         <Pressable onPress={clearLocation} hitSlop={8}>
           <Text style={styles.headerLabel}>Location</Text>
           <Text style={styles.headerValue}>
-            {location ? "Near you " : "Occidental College "}
+            {locationLabel ?? (location ? "Near you" : "Occidental College")}{" "}
             <Text style={styles.headerChevron}>⌄</Text>
           </Text>
         </Pressable>

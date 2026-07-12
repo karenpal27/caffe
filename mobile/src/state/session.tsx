@@ -23,7 +23,9 @@ interface SessionState {
   /** True when the quiz was re-opened from Settings — a retake can be
    * cancelled with a back button; first-time onboarding cannot. */
   isRetake: boolean;
-  setLocation: (loc: Coordinates) => void;
+  setLocation: (loc: Coordinates, label?: string) => void;
+  /** Human-readable place name for the current location, when known. */
+  locationLabel: string | null;
   /** Clears the resolved location so the LocationGate shows again. */
   clearLocation: () => void;
   signOut: () => Promise<void>;
@@ -62,8 +64,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setIsRetake(true);
     setPhase("needsOnboarding");
   }, []);
-  const setLocation = useCallback((loc: Coordinates) => setLocationState(loc), []);
-  const clearLocation = useCallback(() => setLocationState(null), []);
+  const [locationLabel, setLocationLabel] = useState<string | null>(null);
+  const setLocation = useCallback((loc: Coordinates, label?: string) => {
+    setLocationState(loc);
+    setLocationLabel(label ?? null);
+  }, []);
+  const clearLocation = useCallback(() => {
+    setLocationState(null);
+    setLocationLabel(null);
+  }, []);
 
   const signOut = useCallback(async () => {
     await clearTokens();
@@ -80,10 +89,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       editPreferences,
       isRetake,
       setLocation,
+      locationLabel,
       clearLocation,
       signOut,
     }),
-    [phase, location, signIn, completeOnboarding, editPreferences, isRetake, setLocation, clearLocation, signOut],
+    [phase, location, signIn, completeOnboarding, editPreferences, isRetake, setLocation, locationLabel, clearLocation, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

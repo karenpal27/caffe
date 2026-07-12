@@ -77,6 +77,29 @@ export async function resolveLocationIfGranted(): Promise<Coordinates | null> {
   }
 }
 
+/**
+ * Human-readable name for coordinates ("Capitol Hill, Seattle") via the
+ * OS reverse geocoder — no API key, no network call to our server, and
+ * the coordinates still never leave the device except for scoring.
+ */
+export async function placeLabelFor(coords: Coordinates): Promise<string | null> {
+  try {
+    const [p] = await Location.reverseGeocodeAsync({
+      latitude: coords.lat,
+      longitude: coords.lng,
+    });
+    if (!p) return null;
+    const locality = p.city ?? p.subregion ?? null;
+    const neighborhood = p.district ?? null;
+    if (neighborhood && locality && neighborhood !== locality) {
+      return `${neighborhood}, ${locality}`;
+    }
+    return locality ?? p.region ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export async function resolveLocationOrFallback(): Promise<ResolvedLocation> {
   const permission = await Location.requestForegroundPermissionsAsync();
 
