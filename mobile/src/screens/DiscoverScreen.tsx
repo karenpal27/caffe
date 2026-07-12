@@ -35,12 +35,16 @@ export function DiscoverScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+  // Which algorithm variant served this feed — echoed on every interaction
+  // so save/tap rates can be compared per variant.
+  const [variant, setVariant] = useState<string | undefined>(undefined);
 
   const load = useCallback(async () => {
     setError(null);
     try {
       const res = await api.getRecommendations(location ?? undefined);
       setRecs(res.recommendations);
+      setVariant(res.variant);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) await signOut();
       else setError("Couldn't load recommendations. Pull to retry.");
@@ -58,18 +62,18 @@ export function DiscoverScreen() {
   };
 
   const open = (rec: Recommendation) => {
-    void api.logInteraction(rec.shop.id, "tap").catch(() => {});
+    void api.logInteraction(rec.shop.id, "tap", variant).catch(() => {});
     navigation.navigate("ShopDetail", { recommendation: rec });
   };
 
   const save = (rec: Recommendation) => {
     setSaved((prev) => new Set(prev).add(rec.shop.id));
-    void api.logInteraction(rec.shop.id, "save").catch(() => {});
+    void api.logInteraction(rec.shop.id, "save", variant).catch(() => {});
   };
 
   const dismiss = (rec: Recommendation) => {
     setDismissed((prev) => new Set(prev).add(rec.shop.id));
-    void api.logInteraction(rec.shop.id, "dismiss").catch(() => {});
+    void api.logInteraction(rec.shop.id, "dismiss", variant).catch(() => {});
   };
 
   const visible =

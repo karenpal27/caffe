@@ -154,14 +154,17 @@ export const api = {
   savePreferences: (prefs: PreferencesInput) =>
     request<{ ok: true }>("PUT", "/preferences", prefs),
   getRecommendations: (coords?: { lat: number; lng: number }) =>
-    request<{ recommendations: Recommendation[] }>(
+    request<{ variant: string; recommendations: Recommendation[] }>(
       "POST",
       "/recommendations",
       coords ?? {},
     ),
   getShop: (id: string) => request<{ shop: Shop }>("GET", `/shops/${id}`),
-  logInteraction: (shopId: string, type: "view" | "tap" | "save" | "dismiss") =>
-    request<{ ok: true }>("POST", "/interactions", { shopId, type }),
+  logInteraction: (
+    shopId: string,
+    type: "view" | "tap" | "save" | "dismiss",
+    variant?: string,
+  ) => request<{ ok: true }>("POST", "/interactions", { shopId, type, variant }),
   getSavedShops: () => request<{ shops: Shop[] }>("GET", "/interactions/saved"),
   submitReview: (review: ReviewInput) => request<{ ok: true }>("POST", "/reviews", review),
   getMyReviews: () => request<{ reviews: MyReview[] }>("GET", "/reviews/mine"),

@@ -20,6 +20,7 @@ import { OnboardingScreen } from "./src/screens/OnboardingScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { ReviewScreen } from "./src/screens/ReviewScreen";
 import { SavedScreen } from "./src/screens/SavedScreen";
+import { SettingsScreen } from "./src/screens/SettingsScreen";
 import { ShopDetailScreen } from "./src/screens/ShopDetailScreen";
 import { SessionProvider, useSession } from "./src/state/session";
 import { colors, fonts } from "./src/theme";
@@ -41,6 +42,15 @@ function HomeStack() {
       <Stack.Screen name="Discover" component={DiscoverScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ShopDetail" component={ShopDetailScreen} options={{ title: "" }} />
       <Stack.Screen name="Review" component={ReviewScreen} options={{ title: "", headerShown: false }} />
+    </Stack.Navigator>
+  );
+}
+
+function ProfileStack() {
+  return (
+    <Stack.Navigator screenOptions={stackScreenOptions}>
+      <Stack.Screen name="Profile" component={ProfileScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
     </Stack.Navigator>
   );
 }
@@ -110,7 +120,7 @@ function Tabs() {
       />
       <Tab.Screen
         name="ProfileTab"
-        component={ProfileScreen}
+        component={ProfileStack}
         options={{
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "person" : "person-outline"} size={24} color={color} />

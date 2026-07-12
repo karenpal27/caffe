@@ -1,7 +1,12 @@
 import { Router } from "express";
 import { z } from "zod";
 import { query } from "../db/pool";
-import { recommend } from "../recommender";
+import {
+  assignVariant,
+  BASELINE,
+  DEFAULT_EXPERIMENT,
+  STRATEGIES,
+} from "../recommender/strategies";
 import type {
   BrewPref,
   InteractionRecord,
@@ -24,6 +29,9 @@ import { fetchAllShops } from "./shops";
 const bodySchema = z.object({
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
+  /** Explicit strategy override for testing; normal traffic is bucketed
+   * by the RECS_EXPERIMENT env split. */
+  variant: z.enum(Object.keys(STRATEGIES) as [string, ...string[]]).optional(),
 });
 
 interface PrefsRow {
@@ -44,7 +52,7 @@ recommendationsRouter.post(
   validateBody(bodySchema),
   async (req: AuthedRequest, res) => {
     const userId = req.userId as string;
-    const { lat, lng } = req.body as z.infer<typeof bodySchema>;
+    const { lat, lng, variant } = req.body as z.infer<typeof bodySchema>;
 
     const [prefsRow] = await query<PrefsRow>(
       `SELECT brew_pref, primary_use, price_tolerance, max_distance_mi, dietary, needs_wifi_outlets
@@ -93,7 +101,11 @@ recommendationsRouter.post(
       shopId: r.shop_id,
     }));
 
-    const ranked = recommend({
+    const strategy = variant
+      ? STRATEGIES[variant] ?? BASELINE
+      : assignVariant(userId, process.env.RECS_EXPERIMENT ?? DEFAULT_EXPERIMENT);
+
+    const ranked = strategy.recommend({
       prefs,
       shops,
       location: lat !== undefined && lng !== undefined ? { lat, lng } : undefined,
@@ -103,6 +115,7 @@ recommendationsRouter.post(
     });
 
     res.json({
+      variant: strategy.name,
       recommendations: ranked.map((r) => ({
         shop: r.shop,
         score: r.score,

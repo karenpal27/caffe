@@ -7,6 +7,9 @@ import { validateBody } from "../middleware/validate";
 const bodySchema = z.object({
   shopId: z.string().uuid(),
   type: z.enum(["view", "tap", "save", "dismiss", "review"]),
+  /** Which algorithm variant served the feed the user acted on — makes the
+   * event log the experiment's measurement source. */
+  variant: z.string().max(40).optional(),
 });
 
 export const interactionsRouter = Router();
@@ -35,7 +38,7 @@ interactionsRouter.post(
   requireAuth,
   validateBody(bodySchema),
   async (req: AuthedRequest, res) => {
-    const { shopId, type } = req.body as z.infer<typeof bodySchema>;
+    const { shopId, type, variant } = req.body as z.infer<typeof bodySchema>;
     const shopExists = await query<{ id: string }>("SELECT id FROM shops WHERE id = $1", [
       shopId,
     ]);
@@ -44,8 +47,8 @@ interactionsRouter.post(
       return;
     }
     await query(
-      "INSERT INTO interactions (user_id, shop_id, type) VALUES ($1, $2, $3)",
-      [req.userId, shopId, type],
+      "INSERT INTO interactions (user_id, shop_id, type, variant) VALUES ($1, $2, $3, $4)",
+      [req.userId, shopId, type, variant ?? null],
     );
     res.status(201).json({ ok: true });
   },

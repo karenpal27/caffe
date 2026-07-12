@@ -4,17 +4,20 @@
  * photos, then account actions.
  */
 
+import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useState } from "react";
-import { useFocusEffect } from "@react-navigation/native";
-import { FlatList, Image, StyleSheet, Text, View } from "react-native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
+import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, photoUri, type MyReview } from "../api/client";
-import { PrimaryButton } from "../components/ui";
-import { useSession } from "../state/session";
 import { colors, fonts, radii, spacing } from "../theme";
+import type { RootStackParamList, TabParamList } from "../navigation";
 
 export function ProfileScreen() {
-  const { signOut, clearLocation } = useSession();
+  const navigation =
+    useNavigation<NativeStackNavigationProp<RootStackParamList, "Profile">>();
   const [reviews, setReviews] = useState<MyReview[]>([]);
   const [savedCount, setSavedCount] = useState(0);
   const [email, setEmail] = useState<string | null>(null);
@@ -44,6 +47,20 @@ export function ProfileScreen() {
     }, []),
   );
 
+  /** Tapping a review re-opens it for editing (server upserts per shop). */
+  const editReview = async (review: MyReview) => {
+    try {
+      const { shop } = await api.getShop(review.shop_id);
+      // Review lives in the Home tab's stack — jump tabs to reach it.
+      (navigation.getParent() as BottomTabNavigationProp<TabParamList> | undefined)?.navigate(
+        "HomeTab",
+        { screen: "Review", params: { shop } },
+      );
+    } catch {
+      // shop fetch failed; nothing to open
+    }
+  };
+
   const handle = email ? `@${email.split("@")[0]}` : "";
   const initial = (email?.[0] ?? "c").toUpperCase();
   const avgRating =
@@ -60,6 +77,13 @@ export function ProfileScreen() {
         ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
         ListHeaderComponent={
           <View style={styles.headerBlock}>
+            <Pressable
+              onPress={() => navigation.navigate("Settings")}
+              hitSlop={10}
+              style={styles.settingsButton}
+            >
+              <Ionicons name="settings-outline" size={22} color={colors.textSecondary} />
+            </Pressable>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{initial}</Text>
             </View>
@@ -92,7 +116,10 @@ export function ProfileScreen() {
           </Text>
         }
         renderItem={({ item }) => (
-          <View style={styles.reviewCard}>
+          <Pressable
+            style={({ pressed }) => [styles.reviewCard, pressed && { opacity: 0.85 }]}
+            onPress={() => void editReview(item)}
+          >
             {item.photo_url && (
               <Image source={{ uri: photoUri(item.photo_url) }} style={styles.reviewPhoto} />
             )}
@@ -112,15 +139,10 @@ export function ProfileScreen() {
                 <Text style={styles.reviewMeta}>Ordered: {item.order_text}</Text>
               )}
               {item.note && <Text style={styles.reviewNote}>{item.note}</Text>}
+              <Text style={styles.editHint}>tap to edit ›</Text>
             </View>
-          </View>
+          </Pressable>
         )}
-        ListFooterComponent={
-          <View style={styles.footer}>
-            <PrimaryButton title="Change my area" onPress={clearLocation} />
-            <PrimaryButton title="Log out" onPress={() => void signOut()} />
-          </View>
-        }
       />
     </SafeAreaView>
   );
@@ -130,6 +152,14 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, flexGrow: 1 },
   headerBlock: { alignItems: "center", paddingTop: spacing.lg, gap: spacing.xs },
+  settingsButton: { position: "absolute", right: 0, top: spacing.lg, zIndex: 1 },
+  editHint: {
+    fontFamily: fonts.medium,
+    fontSize: 12,
+    color: colors.accent,
+    alignSelf: "flex-end",
+    marginTop: 2,
+  },
   avatar: {
     width: 84,
     height: 84,
@@ -175,5 +205,4 @@ const styles = StyleSheet.create({
   reviewRating: { fontFamily: fonts.semibold, fontSize: 14, color: colors.accent },
   reviewMeta: { fontFamily: fonts.regular, fontSize: 13, color: colors.textSecondary },
   reviewNote: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
-  footer: { gap: spacing.sm, marginTop: spacing.lg },
 });

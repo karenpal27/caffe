@@ -8,6 +8,7 @@ export type RootStackParamList = {
   Review: { shop?: Shop } | undefined;
   Saved: undefined;
   Profile: undefined;
+  Settings: undefined;
 };
 
 /**

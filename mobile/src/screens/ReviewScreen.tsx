@@ -18,7 +18,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api, type Shop } from "../api/client";
+import { api, photoUri, type Shop } from "../api/client";
 import { ChipRow, PrimaryButton } from "../components/ui";
 import { colors, fonts, radii, spacing } from "../theme";
 import type { RootStackParamList } from "../navigation";
@@ -49,9 +49,34 @@ export function ReviewScreen() {
   const [note, setNote] = useState("");
   const [visitedWhen, setVisitedWhen] = useState<VisitedWhen>("today");
   const [photoLocalUri, setPhotoLocalUri] = useState<string | null>(null);
+  // Server path of the photo already on the existing review (edit flow).
+  const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // If the user already reviewed this shop, prefill so submitting edits it.
+  useEffect(() => {
+    if (!shop) return;
+    let active = true;
+    api
+      .getMyReviews()
+      .then((r) => {
+        if (!active) return;
+        const mine = r.reviews.find((rev) => rev.shop_id === shop.id);
+        if (!mine) return;
+        setEditing(true);
+        setRating(mine.rating);
+        setOrderText(mine.order_text ?? "");
+        setNote(mine.note ?? "");
+        setExistingPhotoUrl(mine.photo_url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [shop]);
 
   const pickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -83,7 +108,8 @@ export function ReviewScreen() {
     setBusy(true);
     setError(null);
     try {
-      let photoUrl: string | undefined;
+      // New local pick wins; otherwise keep the photo already on the review.
+      let photoUrl: string | undefined = existingPhotoUrl ?? undefined;
       if (photoLocalUri) {
         photoUrl = await api.uploadReviewPhoto(photoLocalUri);
       }
@@ -170,10 +196,19 @@ export function ReviewScreen() {
             />
 
             <Text style={styles.heading}>Add a photo</Text>
-            {photoLocalUri ? (
+            {photoLocalUri || existingPhotoUrl ? (
               <View>
-                <Image source={{ uri: photoLocalUri }} style={styles.photoPreview} />
-                <Pressable onPress={() => setPhotoLocalUri(null)} style={styles.photoRemove}>
+                <Image
+                  source={{ uri: photoLocalUri ?? photoUri(existingPhotoUrl as string) }}
+                  style={styles.photoPreview}
+                />
+                <Pressable
+                  onPress={() => {
+                    setPhotoLocalUri(null);
+                    setExistingPhotoUrl(null);
+                  }}
+                  style={styles.photoRemove}
+                >
                   <Text style={styles.photoRemoveText}>remove</Text>
                 </Pressable>
               </View>
@@ -219,7 +254,11 @@ export function ReviewScreen() {
       </ScrollView>
       {shop && (
         <View style={styles.footer}>
-          <PrimaryButton title={busy ? "…" : "Submit"} onPress={submit} disabled={busy} />
+          <PrimaryButton
+            title={busy ? "…" : editing ? "Update review" : "Submit"}
+            onPress={submit}
+            disabled={busy}
+          />
         </View>
       )}
     </SafeAreaView>
