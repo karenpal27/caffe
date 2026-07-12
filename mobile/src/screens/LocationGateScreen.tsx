@@ -29,15 +29,19 @@ const NEIGHBORHOODS: { label: string; coords: Coordinates }[] = [
 ];
 
 export function LocationGateScreen() {
-  const { setLocation } = useSession();
-  const [asked, setAsked] = useState(false);
+  const { setLocation, locationPickerRequested } = useSession();
+  // When the user explicitly asked to change area, open with the picker
+  // visible and DON'T silently re-resolve GPS (that would bounce them
+  // straight back to the feed).
+  const [asked, setAsked] = useState(locationPickerRequested);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
   // While we silently check for an existing grant, show a spinner instead of
   // the gate — returning users go straight to the home feed.
-  const [checking, setChecking] = useState(true);
+  const [checking, setChecking] = useState(!locationPickerRequested);
 
   useEffect(() => {
+    if (locationPickerRequested) return;
     let active = true;
     resolveLocationIfGranted()
       .then(async (coords) => {
@@ -53,7 +57,7 @@ export function LocationGateScreen() {
     return () => {
       active = false;
     };
-  }, [setLocation]);
+  }, [setLocation, locationPickerRequested]);
 
   const requestLocation = async () => {
     setBusy(true);
@@ -87,13 +91,11 @@ export function LocationGateScreen() {
           while you're in the app and is never stored.
         </Text>
 
-        {!asked && (
-          <PrimaryButton
-            title={busy ? "…" : "Use my location"}
-            onPress={requestLocation}
-            disabled={busy}
-          />
-        )}
+        <PrimaryButton
+          title={busy ? "…" : "Use my location"}
+          onPress={requestLocation}
+          disabled={busy}
+        />
 
         {blocked && (
           <Pressable onPress={openSystemSettings} style={styles.settingsLink}>

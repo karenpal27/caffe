@@ -28,6 +28,9 @@ interface SessionState {
   locationLabel: string | null;
   /** Clears the resolved location so the LocationGate shows again. */
   clearLocation: () => void;
+  /** True when the user explicitly asked to change area — the gate must
+   * show the picker instead of silently re-resolving GPS. */
+  locationPickerRequested: boolean;
   signOut: () => Promise<void>;
 }
 
@@ -65,13 +68,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setPhase("needsOnboarding");
   }, []);
   const [locationLabel, setLocationLabel] = useState<string | null>(null);
+  const [locationPickerRequested, setLocationPickerRequested] = useState(false);
   const setLocation = useCallback((loc: Coordinates, label?: string) => {
     setLocationState(loc);
     setLocationLabel(label ?? null);
+    setLocationPickerRequested(false);
   }, []);
   const clearLocation = useCallback(() => {
     setLocationState(null);
     setLocationLabel(null);
+    setLocationPickerRequested(true);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -91,9 +97,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setLocation,
       locationLabel,
       clearLocation,
+      locationPickerRequested,
       signOut,
     }),
-    [phase, location, signIn, completeOnboarding, editPreferences, isRetake, setLocation, locationLabel, clearLocation, signOut],
+    [phase, location, signIn, completeOnboarding, editPreferences, isRetake, setLocation, locationLabel, clearLocation, locationPickerRequested, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
