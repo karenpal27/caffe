@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Caffe — Founder Dashboard (live)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#f9f9f9; --surface:#ffffff; --ink:#313131; --ink-2:#5a5248; --muted:#9b938a;
+  --track:#ededed; --accent:#c67c4e; --accent-soft:#dbbfad;
+  --good:#2f9e5f; --warn:#b3812e; --line:#e7e2dc;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#1e1a17; --surface:#282320; --ink:#f2ede9; --ink-2:#cdc3b8; --muted:#8d8378;
+    --track:#3a332e; --accent:#c67c4e; --accent-soft:#8a6a52; --line:#3a332e;
+  }
+}
+* { box-sizing:border-box; }
+html, body { height:auto; overflow-y:auto; }
+body {
+  background:var(--bg); color:var(--ink);
+  font-family:'Sora', -apple-system, sans-serif;
+  margin:0; padding:32px 20px 64px; font-size:14px; line-height:1.55;
+}
+.wrap { max-width:980px; margin:0 auto; display:flex; flex-direction:column; gap:24px; }
+
+header { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.wordmark { font-weight:700; font-size:26px; color:var(--accent); letter-spacing:-0.5px; }
+.subtitle { font-weight:600; font-size:15px; }
+.chip {
+  font-size:11px; font-weight:600; letter-spacing:0.08em; text-transform:uppercase;
+  border:1px solid var(--accent-soft); color:var(--accent); border-radius:999px; padding:3px 10px;
+}
+.live-dot { width:8px; height:8px; border-radius:50%; background:var(--good); display:inline-block; margin-right:6px; animation:pulse 2s infinite; }
+@keyframes pulse { 50% { opacity:0.35; } }
+@media (prefers-reduced-motion: reduce) { .live-dot { animation:none; } }
+.gen { color:var(--muted); font-size:12px; margin-left:auto; font-variant-numeric:tabular-nums; }
+
+.controls { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.range-btn {
+  font:inherit; font-size:12.5px; font-weight:600; color:var(--ink-2);
+  background:var(--surface); border:1px solid var(--line); border-radius:999px;
+  padding:5px 14px; cursor:pointer;
+}
+.range-btn[aria-pressed="true"] { background:var(--accent); border-color:var(--accent); color:#fff; }
+.range-btn:focus-visible, .sort-btn:focus-visible, button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+
+.tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+.tile { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px 18px; display:flex; flex-direction:column; gap:2px; }
+.tile .k { font-size:11px; font-weight:600; letter-spacing:0.07em; text-transform:uppercase; color:var(--muted); }
+.tile .v { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; letter-spacing:-0.5px; }
+.tile .v small { font-size:15px; font-weight:600; color:var(--muted); }
+.tile .s { font-size:12px; color:var(--ink-2); }
+.status-good { color:var(--good); }
+.status-warn { color:var(--warn); }
+
+.grid2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+@media (max-width:720px) { .grid2 { grid-template-columns:1fr; } }
+.card { background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:18px 20px; display:flex; flex-direction:column; gap:12px; }
+.card h2 { margin:0; font-size:14px; font-weight:600; }
+.card .note { font-size:12px; color:var(--muted); margin:0; }
+
+.bar-row { display:grid; grid-template-columns:110px 1fr 58px; gap:10px; align-items:center; }
+.bar-label { font-size:12.5px; color:var(--ink-2); text-transform:capitalize; }
+.bar-track { height:10px; background:var(--track); border-radius:999px; overflow:hidden; }
+.bar-fill { display:block; height:100%; background:var(--accent); border-radius:999px; min-width:4px; transition:width 0.4s ease; }
+.bar-val { font-size:12.5px; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
+
+table { width:100%; border-collapse:collapse; font-size:13px; }
+th { text-align:left; font-size:11px; font-weight:600; letter-spacing:0.07em; text-transform:uppercase; color:var(--muted); padding:6px 8px 8px; border-bottom:1px solid var(--line); }
+td { padding:8px; border-bottom:1px solid var(--line); }
+tr:last-child td { border-bottom:none; }
+td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+td.num { font-weight:600; }
+.muted { color:var(--muted); }
+.table-scroll { overflow-x:auto; }
+.sort-btn { font:inherit; background:none; border:none; color:inherit; cursor:pointer; padding:0; text-transform:inherit; letter-spacing:inherit; font-size:inherit; font-weight:inherit; }
+.sort-btn::after { content:" ↕"; opacity:0.4; }
+.sort-btn[data-active="true"]::after { content:" ↓"; opacity:1; }
+
+.fb-list { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+.fb-item { background:var(--bg); border-radius:10px; padding:12px 14px; }
+.fb-head { display:flex; justify-content:space-between; gap:10px; }
+.fb-user { font-weight:600; font-size:13px; color:var(--accent); }
+.fb-date { font-size:11.5px; color:var(--muted); font-variant-numeric:tabular-nums; }
+.fb-msg { margin:4px 0 0; font-size:13px; color:var(--ink-2); }
+
+.gate { max-width:420px; margin:80px auto; display:flex; flex-direction:column; gap:14px; text-align:center; }
+.gate input {
+  font:inherit; padding:12px 14px; border-radius:10px; border:1px solid var(--line);
+  background:var(--surface); color:var(--ink); width:100%;
+}
+.gate button, .refresh-btn {
+  font:inherit; font-weight:600; background:var(--accent); color:#fff; border:none;
+  border-radius:10px; padding:12px 18px; cursor:pointer;
+}
+.gate .err { color:var(--warn); font-size:13px; min-height:18px; margin:0; }
+.gate p { color:var(--ink-2); font-size:13px; margin:0; }
+.refresh-btn { padding:5px 14px; font-size:12.5px; border-radius:999px; }
+.lock-btn { font:inherit; font-size:12px; background:none; border:none; color:var(--muted); cursor:pointer; text-decoration:underline; }
+[hidden] { display:none !important; }
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <span class="wordmark">Caffe</span>
+  <p>Founder dashboard. Paste your admin token — it stays in this browser only.</p>
+  <input type="password" id="token-input" placeholder="ADMIN_TOKEN" autocomplete="off">
+  <button id="token-save">Unlock</button>
+  <p class="err" id="gate-err"></p>
+</div>
+
+<div class="wrap" id="app" hidden>
+  <header>
+    <span class="wordmark">Caffe</span>
+    <span class="subtitle">Founder Dashboard</span>
+    <span class="chip"><span class="live-dot"></span>Live</span>
+    <span class="gen" id="gen"></span>
+  </header>
+
+  <div class="controls">
+    <button class="range-btn" data-range="7">7 days</button>
+    <button class="range-btn" data-range="14" aria-pressed="true">14 days</button>
+    <button class="range-btn" data-range="30">30 days</button>
+    <button class="range-btn" data-range="all">All time</button>
+    <button class="refresh-btn" id="refresh">Refresh now</button>
+    <button class="lock-btn" id="lock">lock</button>
+  </div>
+
+  <section class="tiles" id="tiles" aria-label="Health metrics"></section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Engagement by action <span class="muted" id="range-label"></span></h2>
+      <div id="itx-bars"></div>
+      <p class="note">Dismiss is your annoyance signal — dismissed shops are excluded from future feeds.</p>
+    </section>
+    <section class="card">
+      <h2>Activity by day</h2>
+      <div id="day-bars"></div>
+      <p class="note">Total interactions per day in the selected range.</p>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Experiment readout — per variant</h2>
+      <div class="table-scroll"><table>
+        <thead><tr><th>Variant</th><th>Action</th><th class="num">Count</th></tr></thead>
+        <tbody id="variant-body"></tbody>
+      </table></div>
+      <p class="note">"untagged" = events before variant instrumentation. Compare save-per-tap and dismiss rate across variants once RECS_EXPERIMENT splits traffic.</p>
+    </section>
+    <section class="card">
+      <h2>Shops people love</h2>
+      <div class="table-scroll"><table>
+        <thead><tr>
+          <th>Shop</th><th>City</th>
+          <th class="num"><button class="sort-btn" data-sort="saves" data-active="true">Saves</button></th>
+          <th class="num"><button class="sort-btn" data-sort="reviews">Reviews</button></th>
+        </tr></thead>
+        <tbody id="shops-body"></tbody>
+      </table></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Coverage by city</h2>
+      <div id="city-bars"></div>
+    </section>
+    <section class="card">
+      <h2>📬 Feedback inbox</h2>
+      <ul class="fb-list" id="fb-list"></ul>
+      <p class="note">From the "Have an idea?" form in Settings. Users never see this page.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  let token = sessionStorage.getItem("caffe_admin_token") || "";
+  let range = "14";
+  let timer = null;
+  let lastData = null;
+  let shopSort = "saves";
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
+    ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
+
+  function barRows(pairs, unit = "") {
+    const mx = Math.max(1, ...pairs.map((p) => p[1]));
+    return pairs.map(([label, v]) => `
+      <div class="bar-row" title="${esc(label)}: ${v}${unit}">
+        <span class="bar-label">${esc(label)}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${Math.round(100 * v / mx)}%"></span></span>
+        <span class="bar-val">${v}${unit}</span>
+      </div>`).join("");
+  }
+
+  function tile(k, v, s, cls = "") {
+    return `<div class="tile"><span class="k">${k}</span><span class="v ${cls}">${v}</span><span class="s ${cls}">${s}</span></div>`;
+  }
+
+  function render(m) {
+    lastData = m;
+    const users = +m.users.total, active = +(m.activeUsers ?? 0);
+    const dismiss = parseFloat(m.dismissRatePct ?? "0");
+    const dCls = dismiss < 15 ? "status-good" : "status-warn";
+    const dNote = dismiss < 15 ? "● healthy" : "▲ watch this";
+    const rTotal = +(m.reviews?.total ?? 0);
+    const photoRate = rTotal === 0 ? 0 : Math.round(100 * +(m.reviews?.with_photo ?? 0) / rTotal);
+
+    $("gen").textContent = "updated " + new Date(m.generatedAt).toLocaleTimeString();
+    $("range-label").textContent = range === "all" ? "· all time" : `· last ${range} days`;
+
+    $("tiles").innerHTML =
+      tile("Users", users, `${esc(m.users.last7)} new this week`) +
+      tile("Active", active, users ? `${Math.round(100 * active / users)}% of all users` : "—") +
+      tile("Onboarded", esc(m.onboarded ?? "0"), "finished the taste quiz") +
+      tile("Reviews", rTotal, `avg ☕ ${esc(m.reviews?.avg ?? "0")}/10`) +
+      tile("Dismiss rate", `${dismiss}<small>%</small>`, dNote, dCls) +
+      tile("Photo attach", `${photoRate}<small>%</small>`, "of reviews have a photo");
+
+    $("itx-bars").innerHTML = barRows(m.interactionsByType.map((r) => [r.type, +r.n])) ||
+      '<p class="note">No interactions in this range.</p>';
+    $("day-bars").innerHTML = barRows(m.activityByDay.map((r) => [r.day.slice(5), +r.n])) ||
+      '<p class="note">Nothing yet.</p>';
+    $("city-bars").innerHTML = barRows(m.cities.map((r) => [r.city, +r.shops]), " shops");
+
+    $("variant-body").innerHTML = m.byVariant.map((r) =>
+      `<tr><td>${esc(r.variant)}</td><td>${esc(r.type)}</td><td class="num">${esc(r.n)}</td></tr>`).join("") ||
+      '<tr><td colspan="3" class="muted">No events in range.</td></tr>';
+
+    renderShops();
+
+    $("fb-list").innerHTML = m.feedback.map((f) => `
+      <li class="fb-item">
+        <div class="fb-head"><span class="fb-user">@${esc(f.username)}</span><span class="fb-date">${esc(f.created_at)}</span></div>
+        <p class="fb-msg">${esc(f.message)}</p>
+      </li>`).join("") || '<li class="fb-item"><p class="fb-msg muted">No feedback yet.</p></li>';
+  }
+
+  function renderShops() {
+    if (!lastData) return;
+    const rows = [...lastData.topShops].sort((a, b) => +b[shopSort] - +a[shopSort]);
+    $("shops-body").innerHTML = rows.map((s) =>
+      `<tr><td>${esc(s.name)}</td><td class="muted">${esc(s.city)}</td><td class="num">${esc(s.saves)}</td><td class="num">${esc(s.reviews)}</td></tr>`).join("");
+    document.querySelectorAll(".sort-btn").forEach((b) =>
+      b.setAttribute("data-active", String(b.dataset.sort === shopSort)));
+  }
+
+  async function load() {
+    try {
+      const res = await fetch(`./metrics?range=${range}`, { headers: { "x-admin-token": token } });
+      if (res.status === 401) { lock("That token was rejected."); return; }
+      if (res.status === 503) { lock("ADMIN_TOKEN isn't set on the server."); return; }
+      if (!res.ok) throw new Error(String(res.status));
+      render(await res.json());
+      $("gate").hidden = true;
+      $("app").hidden = false;
+    } catch {
+      $("gen").textContent = "server unreachable — retrying";
+    }
+  }
+
+  function lock(msg) {
+    sessionStorage.removeItem("caffe_admin_token");
+    token = "";
+    clearInterval(timer);
+    $("app").hidden = true;
+    $("gate").hidden = false;
+    $("gate-err").textContent = msg || "";
+  }
+
+  function start() {
+    load();
+    clearInterval(timer);
+    timer = setInterval(load, 60_000);
+  }
+
+  $("token-save").addEventListener("click", () => {
+    token = $("token-input").value.trim();
+    if (!token) return;
+    sessionStorage.setItem("caffe_admin_token", token);
+    $("token-input").value = "";
+    start();
+  });
+  $("token-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("token-save").click(); });
+  $("refresh").addEventListener("click", load);
+  $("lock").addEventListener("click", () => lock());
+  document.querySelectorAll(".range-btn").forEach((b) => b.addEventListener("click", () => {
+    range = b.dataset.range;
+    document.querySelectorAll(".range-btn").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    load();
+  }));
+  document.querySelectorAll(".sort-btn").forEach((b) => b.addEventListener("click", () => {
+    shopSort = b.dataset.sort;
+    renderShops();
+  }));
+
+  if (token) start();
+})();
+</script>
+</body>
+</html>

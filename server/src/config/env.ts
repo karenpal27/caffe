@@ -13,6 +13,8 @@ const envSchema = z.object({
   CORS_ORIGIN: z.string().min(1),
   // On hold per AGENTS.md §8 — placeholder allowed, never used by any route yet.
   GOOGLE_PLACES_API_KEY: z.string().default("PLACEHOLDER_NOT_USED_YET"),
+  // Founder dashboard access. When unset, all /admin routes return 503.
+  ADMIN_TOKEN: z.string().min(32, "ADMIN_TOKEN must be at least 32 chars").optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
