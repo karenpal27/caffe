@@ -3,6 +3,8 @@ import express from "express";
 import { env } from "./config/env";
 import { UPLOADS_DIR } from "./routes/reviews";
 import { authRouter } from "./routes/auth";
+import { collectionsRouter } from "./routes/collections";
+import { feedbackRouter } from "./routes/feedback";
 import { interactionsRouter } from "./routes/interactions";
 import { preferencesRouter } from "./routes/preferences";
 import { recommendationsRouter } from "./routes/recommendations";
@@ -29,6 +31,8 @@ app.use("/preferences", preferencesRouter);
 app.use("/recommendations", recommendationsRouter);
 app.use("/interactions", interactionsRouter);
 app.use("/reviews", reviewsRouter);
+app.use("/collections", collectionsRouter);
+app.use("/feedback", feedbackRouter);
 
 // Central error handler — never leak internals or log request bodies
 // (they can contain credentials or coordinates).

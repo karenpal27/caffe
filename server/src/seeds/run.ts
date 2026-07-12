@@ -7,17 +7,20 @@ import { SEED_SHOPS } from "./shops.seed";
  */
 async function main(): Promise<void> {
   for (const shop of SEED_SHOPS) {
+    // City derived from latitude: seed spans LA metro (~34°N) and Seattle (~47°N).
+    const city = shop.lat > 40 ? "Seattle" : "Los Angeles";
     await query(
-      `INSERT INTO shops (name, lat, lng, rating, rating_count, price, attrs)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)
+      `INSERT INTO shops (name, lat, lng, rating, rating_count, price, attrs, city)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
        ON CONFLICT (name) DO UPDATE SET
          lat = EXCLUDED.lat,
          lng = EXCLUDED.lng,
          rating = EXCLUDED.rating,
          rating_count = EXCLUDED.rating_count,
          price = EXCLUDED.price,
-         attrs = EXCLUDED.attrs`,
-      [shop.name, shop.lat, shop.lng, shop.rating, shop.rating_count, shop.price, shop.attrs],
+         attrs = EXCLUDED.attrs,
+         city = EXCLUDED.city`,
+      [shop.name, shop.lat, shop.lng, shop.rating, shop.rating_count, shop.price, shop.attrs, city],
     );
   }
 

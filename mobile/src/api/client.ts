@@ -141,6 +141,19 @@ export interface FeedReview extends Omit<MyReview, "shop_id"> {
   reviewer: string;
 }
 
+/** Passport auto-collection: one card per city. */
+export interface CityCollection {
+  city: string;
+  total_shops: number;
+  visited: number;
+  saved: number;
+}
+
+export interface CityShop extends Shop {
+  my_rating: number | null;
+  saved: boolean;
+}
+
 /** Absolute URL for a server-hosted photo path. */
 export function photoUri(photoPath: string): string {
   return `${BASE_URL}${photoPath}`;
@@ -171,6 +184,15 @@ export const api = {
   getRecentReviews: () => request<{ reviews: FeedReview[] }>("GET", "/reviews/recent"),
   getMe: () =>
     request<{ email: string; username: string; createdAt: string }>("GET", "/auth/me"),
+  getCollections: () =>
+    request<{ collections: CityCollection[] }>("GET", "/collections"),
+  getCityShops: (city: string) =>
+    request<{ city: string; shops: CityShop[] }>(
+      "GET",
+      `/collections/${encodeURIComponent(city)}`,
+    ),
+  sendFeedback: (message: string) =>
+    request<{ ok: true }>("POST", "/feedback", { message }),
   /** Multipart photo upload; returns the server path for ReviewInput.photoUrl. */
   uploadReviewPhoto: async (localUri: string): Promise<string> => {
     const token = await getAccessToken();

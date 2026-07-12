@@ -17,14 +17,18 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api, type Shop } from "../api/client";
+import { api, type CityCollection, type Shop } from "../api/client";
 import { placeholderPhoto } from "../components/ShopCard";
 import { colors, fonts, radii, spacing } from "../theme";
-import type { TabParamList } from "../navigation";
+import type { RootStackParamList, TabParamList } from "../navigation";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 export function SavedScreen() {
   const navigation = useNavigation<BottomTabNavigationProp<TabParamList, "SavedTab">>();
+  const stackNav =
+    useNavigation<NativeStackNavigationProp<RootStackParamList, "Saved">>();
   const [shops, setShops] = useState<Shop[] | null>(null);
+  const [passport, setPassport] = useState<CityCollection[]>([]);
 
   useFocusEffect(
     useCallback(() => {
@@ -33,6 +37,10 @@ export function SavedScreen() {
         .getSavedShops()
         .then((r) => active && setShops(r.shops))
         .catch(() => active && setShops([]));
+      api
+        .getCollections()
+        .then((r) => active && setPassport(r.collections))
+        .catch(() => {});
       return () => {
         active = false;
       };
@@ -50,6 +58,46 @@ export function SavedScreen() {
           keyExtractor={(s) => s.id}
           contentContainerStyle={styles.list}
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+          ListHeaderComponent={
+            passport.length > 0 ? (
+              <View style={styles.passportBlock}>
+                <Text style={styles.passportHeading}>Coffee passport</Text>
+                <View style={styles.passportRow}>
+                  {passport.map((c) => (
+                    <Pressable
+                      key={c.city}
+                      style={({ pressed }) => [
+                        styles.passportCard,
+                        pressed && { opacity: 0.85 },
+                      ]}
+                      onPress={() => stackNav.navigate("CityCollection", { city: c.city })}
+                    >
+                      <Text style={styles.passportCity}>{c.city}</Text>
+                      <Text style={styles.passportStat}>
+                        ☕ {c.visited}/{c.total_shops}
+                      </Text>
+                      <View style={styles.passportTrack}>
+                        <View
+                          style={[
+                            styles.passportFill,
+                            {
+                              width: `${
+                                c.total_shops === 0
+                                  ? 0
+                                  : Math.round((c.visited / c.total_shops) * 100)
+                              }%`,
+                            },
+                          ]}
+                        />
+                      </View>
+                      <Text style={styles.passportSaved}>{c.saved} saved</Text>
+                    </Pressable>
+                  ))}
+                </View>
+                <Text style={styles.savedHeading}>Saved shops</Text>
+              </View>
+            ) : null
+          }
           ListEmptyComponent={
             <Text style={styles.empty}>
               Nothing saved yet — tap the ♡ on any shop in your feed.
@@ -109,6 +157,41 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: radii.sm,
     backgroundColor: colors.track,
+  },
+  passportBlock: { marginBottom: spacing.sm },
+  passportHeading: {
+    fontFamily: fonts.semibold,
+    fontSize: 17,
+    color: colors.text,
+    marginBottom: spacing.sm,
+  },
+  passportRow: { flexDirection: "row", gap: spacing.md },
+  passportCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    gap: 4,
+  },
+  passportCity: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
+  passportStat: { fontFamily: fonts.bold, fontSize: 18, color: colors.accent },
+  passportTrack: {
+    height: 6,
+    borderRadius: radii.pill,
+    backgroundColor: colors.track,
+    overflow: "hidden",
+  },
+  passportFill: {
+    height: "100%",
+    borderRadius: radii.pill,
+    backgroundColor: colors.accent,
+  },
+  passportSaved: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted },
+  savedHeading: {
+    fontFamily: fonts.semibold,
+    fontSize: 17,
+    color: colors.text,
+    marginTop: spacing.lg,
   },
   name: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
   meta: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },

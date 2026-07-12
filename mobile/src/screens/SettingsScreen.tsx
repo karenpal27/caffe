@@ -4,7 +4,10 @@
  */
 
 import { Ionicons } from "@expo/vector-icons";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { api } from "../api/client";
+import { PrimaryButton } from "../components/ui";
 import { useSession } from "../state/session";
 import { colors, fonts, radii, spacing } from "../theme";
 
@@ -43,6 +46,23 @@ function Row({
 
 export function SettingsScreen() {
   const { clearLocation, editPreferences, signOut } = useSession();
+  const [feedback, setFeedback] = useState("");
+  const [feedbackState, setFeedbackState] = useState<"idle" | "busy" | "sent" | "error">(
+    "idle",
+  );
+
+  const sendFeedback = async () => {
+    if (feedback.trim().length < 3) return;
+    setFeedbackState("busy");
+    try {
+      await api.sendFeedback(feedback.trim());
+      setFeedback("");
+      setFeedbackState("sent");
+      setTimeout(() => setFeedbackState("idle"), 2500);
+    } catch {
+      setFeedbackState("error");
+    }
+  };
 
   return (
     <View style={styles.screen}>
@@ -60,6 +80,36 @@ export function SettingsScreen() {
           hint="Update your brew, strength, syrup, and roast preferences"
           onPress={editPreferences}
         />
+      </View>
+
+      {/* Ideas & requests — lands in the founder dashboard, not the app */}
+      <View style={[styles.group, styles.feedbackGroup]}>
+        <Text style={styles.feedbackHeading}>Have an idea?</Text>
+        <Text style={styles.feedbackHint}>
+          Tell us what Caffe should do next — every note gets read.
+        </Text>
+        <TextInput
+          style={styles.feedbackInput}
+          placeholder="I wish Caffe could…"
+          placeholderTextColor={colors.textFaint}
+          value={feedback}
+          onChangeText={setFeedback}
+          multiline
+        />
+        <PrimaryButton
+          title={
+            feedbackState === "busy"
+              ? "…"
+              : feedbackState === "sent"
+                ? "Sent — thank you! ☕"
+                : "Send feedback"
+          }
+          onPress={() => void sendFeedback()}
+          disabled={feedbackState === "busy" || feedback.trim().length < 3}
+        />
+        {feedbackState === "error" && (
+          <Text style={styles.feedbackError}>Couldn't send — try again.</Text>
+        )}
       </View>
 
       <View style={styles.group}>
@@ -91,4 +141,18 @@ const styles = StyleSheet.create({
   rowLabel: { fontFamily: fonts.medium, fontSize: 15, color: colors.text },
   rowHint: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted, marginTop: 2 },
   divider: { height: 1, backgroundColor: colors.track, marginLeft: spacing.md + 24 + spacing.sm },
+  feedbackGroup: { padding: spacing.md, gap: spacing.sm },
+  feedbackHeading: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
+  feedbackHint: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
+  feedbackInput: {
+    backgroundColor: colors.background,
+    borderRadius: radii.sm,
+    padding: spacing.md,
+    minHeight: 80,
+    textAlignVertical: "top",
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: colors.text,
+  },
+  feedbackError: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
 });

@@ -72,7 +72,22 @@ recommendationsRouter.post(
       needsWifiOutlets: prefsRow.needs_wifi_outlets,
     };
 
-    const shopRows = await fetchAllShops();
+    // Respect dismissals: never re-recommend a shop the user dismissed,
+    // unless they later re-engaged with it (save or review wins back).
+    const dismissedRows = await query<{ shop_id: string }>(
+      `SELECT DISTINCT d.shop_id
+       FROM interactions d
+       WHERE d.user_id = $1 AND d.type = 'dismiss'
+         AND NOT EXISTS (
+           SELECT 1 FROM interactions p
+           WHERE p.user_id = d.user_id AND p.shop_id = d.shop_id
+             AND p.type IN ('save', 'review') AND p.created_at > d.created_at
+         )`,
+      [userId],
+    );
+    const dismissed = new Set(dismissedRows.map((r) => r.shop_id));
+
+    const shopRows = (await fetchAllShops()).filter((r) => !dismissed.has(r.id));
     const shops: ShopFeatures[] = shopRows.map((r) => ({
       id: r.id,
       name: r.name,

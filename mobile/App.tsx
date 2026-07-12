@@ -20,6 +20,7 @@ import { MapScreen } from "./src/screens/MapScreen";
 import { OnboardingScreen } from "./src/screens/OnboardingScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { ReviewScreen } from "./src/screens/ReviewScreen";
+import { CityCollectionScreen } from "./src/screens/CityCollectionScreen";
 import { SavedScreen } from "./src/screens/SavedScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
 import { ShopDetailScreen } from "./src/screens/ShopDetailScreen";
@@ -44,6 +45,19 @@ function HomeStack() {
       <Stack.Screen name="ShopDetail" component={ShopDetailScreen} options={{ title: "" }} />
       <Stack.Screen name="Review" component={ReviewScreen} options={{ title: "", headerShown: false }} />
       <Stack.Screen name="Map" component={MapScreen} options={{ title: "Coffee near you" }} />
+    </Stack.Navigator>
+  );
+}
+
+function SavedStack() {
+  return (
+    <Stack.Navigator screenOptions={stackScreenOptions}>
+      <Stack.Screen name="Saved" component={SavedScreen} options={{ headerShown: false }} />
+      <Stack.Screen
+        name="CityCollection"
+        component={CityCollectionScreen}
+        options={({ route }) => ({ title: route.params.city })}
+      />
     </Stack.Navigator>
   );
 }
@@ -113,7 +127,7 @@ function Tabs() {
       />
       <Tab.Screen
         name="SavedTab"
-        component={SavedScreen}
+        component={SavedStack}
         options={{
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? "bookmark" : "bookmark-outline"} size={24} color={color} />
