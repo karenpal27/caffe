@@ -42,6 +42,17 @@ export const SEED_SHOPS: SeedShop[] = [
   { name: "Copa Vida",                  lat: 34.1447129, lng: -118.1486833, rating: 4.5, rating_count: 1229, price: "$$", attrs: ["work_friendly","spacious","food","tea"] },
   { name: "mandarin coffee stand",      lat: 34.139309,  lng: -118.1318308, rating: 4.6, rating_count: 326, price: "$$", attrs: ["specialty","chinese","grab_and_go","no_seating"] },
 
+  // --- Seattle (TEST DATA — added at user request while based in Seattle
+  // for the summer). Shops are real and well-documented; ratings/counts are
+  // APPROXIMATE (round numbers) pending the Google Places integration.
+  // Sources: Seattle Met / The Infatuation 2026 coffee guides. ---
+  { name: "Espresso Vivace (Capitol Hill)", lat: 47.6235, lng: -122.3210, rating: 4.6, rating_count: 2000, price: "$$", attrs: ["espresso_focus","specialty","landmark","signature"] },
+  { name: "Victrola Coffee Roasters",       lat: 47.6140, lng: -122.3270, rating: 4.5, rating_count: 1500, price: "$$", attrs: ["specialty","roaster","work_friendly","neighborhood"] },
+  { name: "Analog Coffee",                  lat: 47.6205, lng: -122.3253, rating: 4.7, rating_count: 700,  price: "$",  attrs: ["specialty","cozy","neighborhood","pastry"] },
+  { name: "Anchorhead Coffee (Downtown)",   lat: 47.6135, lng: -122.3339, rating: 4.7, rating_count: 2000, price: "$$", attrs: ["specialty","aesthetic","cold_brew","food","grab_and_go"] },
+  { name: "Milstead & Co.",                 lat: 47.6491, lng: -122.3475, rating: 4.6, rating_count: 1500, price: "$$", attrs: ["specialty","pour_over","purist","work_friendly"] },
+  { name: "Storyville Coffee (Pike Place)", lat: 47.6086, lng: -122.3402, rating: 4.7, rating_count: 3000, price: "$$$", attrs: ["specialty","aesthetic","landmark","food"] },
+
   // --- Downtown LA ---
   { name: "Dalian's Café",              lat: 34.0493399, lng: -118.2544607, rating: 4.8, rating_count: 328, price: "$$", attrs: ["cafe","pastry","outdoor_seating","oat_milk"] },
   { name: "Enchanted Coffee LA",        lat: 34.0348419, lng: -118.2310951, rating: 4.9, rating_count: 29,  price: "$$", attrs: ["specialty","spacious","wifi","work_friendly"] },

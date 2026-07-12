@@ -8,6 +8,7 @@
 import Slider from "@react-native-community/slider";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { api, type PreferencesInput } from "../api/client";
 import { ChipRow, PrimaryButton, SegmentedToggle } from "../components/ui";
 import { useSession } from "../state/session";
@@ -50,7 +51,7 @@ export function OnboardingScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={["top"]}>
       <Text style={styles.title}>Your taste</Text>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.heading}>What do you drink?</Text>
@@ -133,7 +134,7 @@ export function OnboardingScreen() {
       <View style={styles.footer}>
         <PrimaryButton title={busy ? "…" : "Submit"} onPress={submit} disabled={busy} />
       </View>
-    </View>
+    </SafeAreaView>
   );
 }
 

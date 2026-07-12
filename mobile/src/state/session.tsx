@@ -19,6 +19,8 @@ interface SessionState {
   signIn: (email: string, password: string, mode: "login" | "register") => Promise<void>;
   completeOnboarding: () => void;
   setLocation: (loc: Coordinates) => void;
+  /** Clears the resolved location so the LocationGate shows again. */
+  clearLocation: () => void;
   signOut: () => Promise<void>;
 }
 
@@ -48,6 +50,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const completeOnboarding = useCallback(() => setPhase("ready"), []);
   const setLocation = useCallback((loc: Coordinates) => setLocationState(loc), []);
+  const clearLocation = useCallback(() => setLocationState(null), []);
 
   const signOut = useCallback(async () => {
     await clearTokens();
@@ -56,8 +59,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ phase, location, signIn, completeOnboarding, setLocation, signOut }),
-    [phase, location, signIn, completeOnboarding, setLocation, signOut],
+    () => ({ phase, location, signIn, completeOnboarding, setLocation, clearLocation, signOut }),
+    [phase, location, signIn, completeOnboarding, setLocation, clearLocation, signOut],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
