@@ -20,6 +20,13 @@ const adminLimiter = rateLimit({
 });
 
 function requireAdminToken(req: Request, res: Response, next: NextFunction): void {
+  // Local development: the server only listens on this machine, so skip the
+  // token (user request). Production keeps the full check — deploying with
+  // NODE_ENV=production and no ADMIN_TOKEN fails safe to 503.
+  if (env.NODE_ENV === "development") {
+    next();
+    return;
+  }
   const configured = env.ADMIN_TOKEN;
   if (!configured) {
     res.status(503).json({ error: "admin_disabled" });

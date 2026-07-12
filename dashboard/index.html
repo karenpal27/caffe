@@ -259,8 +259,12 @@ td.num { font-weight:600; }
 
   async function load() {
     try {
-      const res = await fetch(`./metrics?range=${range}`, { headers: { "x-admin-token": token } });
-      if (res.status === 401) { lock("That token was rejected."); return; }
+      const headers = token ? { "x-admin-token": token } : {};
+      const res = await fetch(`./metrics?range=${range}`, { headers });
+      if (res.status === 401) {
+        lock(token ? "That token was rejected." : "This server requires your admin token.");
+        return;
+      }
       if (res.status === 503) { lock("ADMIN_TOKEN isn't set on the server."); return; }
       if (!res.ok) throw new Error(String(res.status));
       render(await res.json());
@@ -306,7 +310,9 @@ td.num { font-weight:600; }
     renderShops();
   }));
 
-  if (token) start();
+  // Always try immediately — in local development no token is needed;
+  // the gate only appears if the server answers 401.
+  start();
 })();
 </script>
 </body>
