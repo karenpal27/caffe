@@ -262,6 +262,7 @@ These are mandatory. Treat any violation as a build failure.
 **Secrets & keys**
 - All secrets via environment variables loaded through `server/src/config/env.ts`, validated with zod, **fail-fast** if missing. Only `.env.example` (placeholders) is committed; `.env` is in `.gitignore`.
 - The **Google Places / Maps API key lives server-side only**, used exclusively in `server/src/services/geo.ts`. The mobile app calls *your* backend, never Google directly. Restrict the key by API + platform in the Google console.
+- **HOLD on Google Places integration until further notice.** The current Google Cloud key is provisioned on a school account that will be deactivated after graduation, and this build is deliberately not wired up to it yet. `services/geo.ts` should exist only as a stub (exported, typed, not called from any route) — do not implement real Places calls, do not add the key to `.env`/`.env.example` beyond a placeholder. Nothing in the recommender or routes needs it: shop data is served entirely from the Section 7 seed list. Resume real Places integration only when explicitly told the account has switched to a personal one.
 
 **Auth & sessions**
 - Passwords hashed with `argon2` (or `bcrypt`), never stored or logged in plaintext.

@@ -30,7 +30,7 @@ Run these one at a time. Each ends with "commit and stop" so you review before t
 > Now §6: build the recommender in `server/src/recommender/` as pure modules (no DB or network imports) plus the unit tests from §6.5. It must take the caller's location as a parameter, and every scored shop must carry a `reason`, a `confidence`, and `contributions`. Run the tests, show me the output, then commit and stop once they pass.
 
 ### Phase B — routes + security
-> Do §4 routes and §8 security: auth, shops, recommendations (validated `lat`/`lng` in the request body, Oxy fallback when absent), and interactions. zod on every boundary, parameterized queries only, rate-limit the auth and recommendations endpoints, JWT + argon2. Put the Google Places proxy in `services/geo.ts` with the key server-side only. Commit and stop.
+> Do §4 routes and §8 security: auth, shops, recommendations (validated `lat`/`lng` in the request body, Oxy fallback when absent), and interactions. zod on every boundary, parameterized queries only, rate-limit the auth and recommendations endpoints, JWT + argon2. Per §8, **hold on the Google Places integration** — leave `services/geo.ts` as a typed stub only, not called from any route; shop data comes entirely from the Section 7 seed list. Commit and stop.
 
 ### Phase C — mobile app
 > Do §10 and §5: create `eas.json` with dev/preview/production profiles for both iOS and Android. Then build the screens in order — Onboarding → LocationGate (use my existing `lib/location.ts`, call `resolveLocationOrFallback`) → Discover (calls `GET /recommendations` with the coords) → ShopDetail → feedback to `POST /interactions`. Every card must render `RecommendationReason`. Match the prototype layout. Commit and stop.
