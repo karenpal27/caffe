@@ -20,7 +20,7 @@ export function ProfileScreen() {
     useNavigation<NativeStackNavigationProp<RootStackParamList, "Profile">>();
   const [reviews, setReviews] = useState<MyReview[]>([]);
   const [savedCount, setSavedCount] = useState(0);
-  const [email, setEmail] = useState<string | null>(null);
+  const [username, setUsername] = useState<string | null>(null);
   const [memberSince, setMemberSince] = useState<string | null>(null);
 
   useFocusEffect(
@@ -32,7 +32,7 @@ export function ProfileScreen() {
         .getMe()
         .then((me) => {
           if (!active) return;
-          setEmail(me.email);
+          setUsername(me.username);
           setMemberSince(
             new Date(me.createdAt).toLocaleDateString(undefined, {
               month: "long",
@@ -61,8 +61,8 @@ export function ProfileScreen() {
     }
   };
 
-  const handle = email ? `@${email.split("@")[0]}` : "";
-  const initial = (email?.[0] ?? "c").toUpperCase();
+  const handle = username ? `@${username}` : "";
+  const initial = (username?.[0] ?? "c").toUpperCase();
   const avgRating =
     reviews.length > 0
       ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)

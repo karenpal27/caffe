@@ -111,23 +111,18 @@ reviewsRouter.get("/mine", requireAuth, async (req: AuthedRequest, res) => {
 });
 
 /**
- * Community feed (the chat/feed tab): recent reviews across all users.
- * Reviewer identity is masked — emails are PII (AGENTS.md §8).
+ * Community feed (the chat/feed tab): recent reviews across all users,
+ * shown under public usernames (emails stay private, §8).
  */
 reviewsRouter.get("/recent", requireAuth, async (_req: AuthedRequest, res) => {
-  const rows = await query<{ email: string } & Record<string, unknown>>(
+  const rows = await query(
     `SELECT r.shop_id, r.rating, r.order_text, r.note, r.visited_at, r.photo_url,
-            r.updated_at, s.name AS shop_name, u.email
+            r.updated_at, s.name AS shop_name, u.username AS reviewer
      FROM reviews r
      JOIN shops s ON s.id = r.shop_id
      JOIN users u ON u.id = r.user_id
      ORDER BY r.updated_at DESC
      LIMIT 50`,
   );
-  res.json({
-    reviews: rows.map(({ email, ...rest }) => ({
-      ...rest,
-      reviewer: `${email.slice(0, 2)}•••`,
-    })),
-  });
+  res.json({ reviews: rows });
 });

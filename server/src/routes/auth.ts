@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import argon2 from "argon2";
 import { Router } from "express";
 import jwt from "jsonwebtoken";
@@ -46,10 +47,23 @@ authRouter.post("/register", authLimiter, validateBody(credentialsSchema), async
     return;
   }
   const hash = await argon2.hash(password);
-  const [user] = await query<UserRow>(
-    "INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, password_hash",
-    [email, hash],
-  );
+  // Public handle from the email local part; on collision retry once with
+  // a short random suffix (username has a unique constraint).
+  const base = email.split("@")[0]!.toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, 24) || "sipper";
+  let user: UserRow | undefined;
+  for (const candidate of [base, `${base}_${randomBytes(2).toString("hex")}`]) {
+    try {
+      [user] = await query<UserRow>(
+        "INSERT INTO users (email, password_hash, username) VALUES ($1, $2, $3) RETURNING id, email, password_hash",
+        [email, hash, candidate],
+      );
+      break;
+    } catch (err) {
+      const pgErr = err as { code?: string; constraint?: string };
+      if (pgErr.code === "23505" && pgErr.constraint === "users_username_unique") continue;
+      throw err;
+    }
+  }
   if (!user) {
     res.status(500).json({ error: "internal" });
     return;
@@ -78,15 +92,15 @@ authRouter.post("/login", authLimiter, validateBody(credentialsSchema), async (r
 });
 
 authRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
-  const [user] = await query<{ email: string; created_at: string }>(
-    "SELECT email, created_at FROM users WHERE id = $1",
+  const [user] = await query<{ email: string; username: string; created_at: string }>(
+    "SELECT email, username, created_at FROM users WHERE id = $1",
     [req.userId],
   );
   if (!user) {
     res.status(401).json({ error: "unauthorized" });
     return;
   }
-  res.json({ email: user.email, createdAt: user.created_at });
+  res.json({ email: user.email, username: user.username, createdAt: user.created_at });
 });
 
 authRouter.post("/refresh", authLimiter, validateBody(refreshSchema), async (req, res) => {

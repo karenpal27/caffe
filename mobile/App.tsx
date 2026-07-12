@@ -16,6 +16,7 @@ import { AuthScreen } from "./src/screens/AuthScreen";
 import { DiscoverScreen } from "./src/screens/DiscoverScreen";
 import { FeedScreen } from "./src/screens/FeedScreen";
 import { LocationGateScreen } from "./src/screens/LocationGateScreen";
+import { MapScreen } from "./src/screens/MapScreen";
 import { OnboardingScreen } from "./src/screens/OnboardingScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
 import { ReviewScreen } from "./src/screens/ReviewScreen";
@@ -42,6 +43,7 @@ function HomeStack() {
       <Stack.Screen name="Discover" component={DiscoverScreen} options={{ headerShown: false }} />
       <Stack.Screen name="ShopDetail" component={ShopDetailScreen} options={{ title: "" }} />
       <Stack.Screen name="Review" component={ReviewScreen} options={{ title: "", headerShown: false }} />
+      <Stack.Screen name="Map" component={MapScreen} options={{ title: "Coffee near you" }} />
     </Stack.Navigator>
   );
 }

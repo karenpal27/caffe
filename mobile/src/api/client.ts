@@ -169,7 +169,8 @@ export const api = {
   submitReview: (review: ReviewInput) => request<{ ok: true }>("POST", "/reviews", review),
   getMyReviews: () => request<{ reviews: MyReview[] }>("GET", "/reviews/mine"),
   getRecentReviews: () => request<{ reviews: FeedReview[] }>("GET", "/reviews/recent"),
-  getMe: () => request<{ email: string; createdAt: string }>("GET", "/auth/me"),
+  getMe: () =>
+    request<{ email: string; username: string; createdAt: string }>("GET", "/auth/me"),
   /** Multipart photo upload; returns the server path for ReviewInput.photoUrl. */
   uploadReviewPhoto: async (localUri: string): Promise<string> => {
     const token = await getAccessToken();

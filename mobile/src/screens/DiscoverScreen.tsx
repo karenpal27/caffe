@@ -4,6 +4,7 @@
  * transparency chip. Saves/dismisses post to /interactions.
  */
 
+import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -110,6 +111,12 @@ export function DiscoverScreen() {
             onChangeText={setSearch}
           />
         </View>
+        <Pressable
+          onPress={() => navigation.navigate("Map")}
+          style={({ pressed }) => [styles.mapButton, pressed && { opacity: 0.8 }]}
+        >
+          <Ionicons name="map-outline" size={20} color="#ffffff" />
+        </Pressable>
       </View>
 
       {visible === null ? (
@@ -165,15 +172,27 @@ const styles = StyleSheet.create({
   searchRow: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.md,
+    flexDirection: "row",
+    gap: spacing.sm,
+    alignItems: "center",
   },
   searchBar: {
     // Dark search pill from the prototype home feed.
+    flex: 1,
     backgroundColor: colors.text,
     borderRadius: radii.md,
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: spacing.md,
     gap: spacing.sm,
+  },
+  mapButton: {
+    width: 44,
+    height: 44,
+    borderRadius: radii.md,
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
   },
   searchIcon: { fontSize: 18, color: "#a2a2a2" },
   searchInput: {

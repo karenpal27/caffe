@@ -12,7 +12,7 @@ import type { Recommendation } from "../api/client";
 import { colors, fonts, radii, spacing } from "../theme";
 import { RecommendationReason } from "./RecommendationReason";
 
-function placeholderPhoto(shopId: string): string {
+export function placeholderPhoto(shopId: string): string {
   // Deterministic per shop so the same shop always shows the same photo.
   let hash = 0;
   for (const ch of shopId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;

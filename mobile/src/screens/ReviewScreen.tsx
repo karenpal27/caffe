@@ -304,7 +304,15 @@ export function ReviewScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
-  backButton: { position: "absolute", left: spacing.lg, zIndex: 1 },
+  backButton: {
+    position: "absolute",
+    left: spacing.md,
+    top: 0,
+    bottom: 0,
+    justifyContent: "center",
+    paddingHorizontal: spacing.xs,
+    zIndex: 2,
+  },
   title: {
     fontFamily: fonts.semibold,
     fontSize: 18,

@@ -6,6 +6,7 @@ export type RootStackParamList = {
   Discover: undefined;
   ShopDetail: { recommendation: Recommendation };
   Review: { shop?: Shop } | undefined;
+  Map: undefined;
   Saved: undefined;
   Profile: undefined;
   Settings: undefined;

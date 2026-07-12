@@ -64,7 +64,7 @@ export function FeedScreen() {
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.reviewer}>
-                    {item.reviewer} <Text style={styles.headerMuted}>rated</Text>{" "}
+                    @{item.reviewer} <Text style={styles.headerMuted}>rated</Text>{" "}
                     {item.shop_name}
                   </Text>
                   <Text style={styles.time}>{timeAgo(item.updated_at)}</Text>

@@ -10,6 +10,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import {
   ActivityIndicator,
   FlatList,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -17,6 +18,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, type Shop } from "../api/client";
+import { placeholderPhoto } from "../components/ShopCard";
 import { colors, fonts, radii, spacing } from "../theme";
 import type { TabParamList } from "../navigation";
 
@@ -60,6 +62,8 @@ export function SavedScreen() {
                 navigation.navigate("HomeTab", { screen: "Review", params: { shop: item } })
               }
             >
+              {/* Album-art style thumbnail, Spotify-row layout */}
+              <Image source={{ uri: placeholderPhoto(item.id) }} style={styles.thumb} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{item.name}</Text>
                 <Text style={styles.meta}>
@@ -97,8 +101,14 @@ const styles = StyleSheet.create({
     alignItems: "center",
     backgroundColor: colors.surface,
     borderRadius: radii.md,
-    padding: spacing.md,
-    gap: spacing.sm,
+    padding: spacing.sm,
+    gap: spacing.md,
+  },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: radii.sm,
+    backgroundColor: colors.track,
   },
   name: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
   meta: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
