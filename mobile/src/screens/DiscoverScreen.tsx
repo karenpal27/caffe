@@ -14,6 +14,7 @@ import {
   RefreshControl,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -33,6 +34,7 @@ export function DiscoverScreen() {
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async () => {
     setError(null);
@@ -70,24 +72,38 @@ export function DiscoverScreen() {
     void api.logInteraction(rec.shop.id, "dismiss").catch(() => {});
   };
 
-  const visible = recs?.filter((r) => !dismissed.has(r.shop.id)) ?? null;
+  const visible =
+    recs
+      ?.filter((r) => !dismissed.has(r.shop.id))
+      .filter(
+        (r) =>
+          search.length === 0 ||
+          r.shop.name.toLowerCase().includes(search.toLowerCase()),
+      ) ?? null;
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
+      {/* Location header + dark search bar, per home-feed.png */}
       <View style={styles.header}>
-        <View>
+        <Pressable onPress={clearLocation} hitSlop={8}>
           <Text style={styles.headerLabel}>Location</Text>
           <Text style={styles.headerValue}>
-            {location ? "Near you" : "Occidental College"}
+            {location ? "Near you " : "Occidental College "}
+            <Text style={styles.headerChevron}>⌄</Text>
           </Text>
-        </View>
-        <Pressable
-          onPress={() => navigation.navigate("Profile")}
-          hitSlop={12}
-          style={({ pressed }) => [styles.profileButton, pressed && { opacity: 0.6 }]}
-        >
-          <Text style={styles.profileIcon}>👤</Text>
         </Pressable>
+      </View>
+      <View style={styles.searchRow}>
+        <View style={styles.searchBar}>
+          <Text style={styles.searchIcon}>⌕</Text>
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Search coffee"
+            placeholderTextColor="#a2a2a2"
+            value={search}
+            onChangeText={setSearch}
+          />
+        </View>
       </View>
 
       {visible === null ? (
@@ -111,12 +127,6 @@ export function DiscoverScreen() {
                   "Caffe doesn't know any shops within your radius of this spot. Try a different area, or check back as we add more cities."}
               </Text>
               <PrimaryButton title="Change area" onPress={clearLocation} />
-              <Pressable
-                onPress={() => navigation.navigate("Profile")}
-                style={styles.emptyProfileLink}
-              >
-                <Text style={styles.emptyProfileText}>Go to profile</Text>
-              </Pressable>
             </View>
           }
           renderItem={({ item }) => (
@@ -145,15 +155,28 @@ const styles = StyleSheet.create({
   },
   headerLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textFaint },
   headerValue: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
-  profileButton: {
-    width: 40,
-    height: 40,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
+  headerChevron: { color: colors.accent },
+  searchRow: {
+    paddingHorizontal: spacing.lg,
+    paddingBottom: spacing.md,
   },
-  profileIcon: { fontSize: 20 },
+  searchBar: {
+    // Dark search pill from the prototype home feed.
+    backgroundColor: colors.text,
+    borderRadius: radii.md,
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
+  },
+  searchIcon: { fontSize: 18, color: "#a2a2a2" },
+  searchInput: {
+    flex: 1,
+    paddingVertical: spacing.md - 4,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: "#ffffff",
+  },
   loader: { marginTop: spacing.xl },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, flexGrow: 1 },
   emptyBlock: { marginTop: spacing.xl, gap: spacing.md },
@@ -170,6 +193,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 20,
   },
-  emptyProfileLink: { alignItems: "center", padding: spacing.sm },
-  emptyProfileText: { fontFamily: fonts.medium, fontSize: 14, color: colors.accent },
 });

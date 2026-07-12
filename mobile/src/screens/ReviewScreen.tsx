@@ -6,8 +6,10 @@
 
 import Slider from "@react-native-community/slider";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import * as ImagePicker from "expo-image-picker";
 import { useEffect, useState } from "react";
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,11 +19,22 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, type Shop } from "../api/client";
-import { PrimaryButton } from "../components/ui";
+import { ChipRow, PrimaryButton } from "../components/ui";
 import { colors, fonts, radii, spacing } from "../theme";
 import type { RootStackParamList } from "../navigation";
 
 type ReviewRoute = RouteProp<RootStackParamList, "Review">;
+
+type VisitedWhen = "today" | "yesterday" | "this_week" | "a_while_ago";
+
+/** Chip choices → concrete YYYY-MM-DD, no datepicker dependency needed. */
+function visitedDate(when: VisitedWhen): string {
+  const d = new Date();
+  if (when === "yesterday") d.setDate(d.getDate() - 1);
+  if (when === "this_week") d.setDate(d.getDate() - 3);
+  if (when === "a_while_ago") d.setDate(d.getDate() - 21);
+  return d.toISOString().slice(0, 10);
+}
 
 export function ReviewScreen() {
   const route = useRoute<ReviewRoute>();
@@ -34,9 +47,22 @@ export function ReviewScreen() {
   const [orderText, setOrderText] = useState("");
   const [rating, setRating] = useState(7);
   const [note, setNote] = useState("");
+  const [visitedWhen, setVisitedWhen] = useState<VisitedWhen>("today");
+  const [photoLocalUri, setPhotoLocalUri] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const pickPhoto = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ["images"],
+      quality: 0.7,
+      allowsEditing: true,
+      aspect: [4, 3],
+    });
+    const uri = result.assets?.[0]?.uri;
+    if (!result.canceled && uri) setPhotoLocalUri(uri);
+  };
 
   useEffect(() => {
     if (!preselected) {
@@ -57,11 +83,17 @@ export function ReviewScreen() {
     setBusy(true);
     setError(null);
     try {
+      let photoUrl: string | undefined;
+      if (photoLocalUri) {
+        photoUrl = await api.uploadReviewPhoto(photoLocalUri);
+      }
       await api.submitReview({
         shopId: shop.id,
         rating,
         orderText: orderText.trim() || undefined,
         note: note.trim() || undefined,
+        visitedAt: visitedDate(visitedWhen),
+        ...(photoUrl ? { photoUrl } : {}),
       });
       setDone(true);
       setTimeout(() => {
@@ -116,6 +148,18 @@ export function ReviewScreen() {
               )}
             </View>
 
+            <Text style={styles.heading}>When did you go?</Text>
+            <ChipRow
+              options={[
+                { value: "today", label: "Today" },
+                { value: "yesterday", label: "Yesterday" },
+                { value: "this_week", label: "This week" },
+                { value: "a_while_ago", label: "A while ago" },
+              ]}
+              selected={[visitedWhen]}
+              onToggle={(v) => setVisitedWhen(v)}
+            />
+
             <Text style={styles.heading}>What did you order?</Text>
             <TextInput
               style={styles.input}
@@ -124,6 +168,21 @@ export function ReviewScreen() {
               value={orderText}
               onChangeText={setOrderText}
             />
+
+            <Text style={styles.heading}>Add a photo</Text>
+            {photoLocalUri ? (
+              <View>
+                <Image source={{ uri: photoLocalUri }} style={styles.photoPreview} />
+                <Pressable onPress={() => setPhotoLocalUri(null)} style={styles.photoRemove}>
+                  <Text style={styles.photoRemoveText}>remove</Text>
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable style={styles.photoPicker} onPress={pickPhoto}>
+                <Text style={styles.photoPickerIcon}>📷</Text>
+                <Text style={styles.photoPickerText}>Add from your library</Text>
+              </Pressable>
+            )}
 
             <Text style={styles.heading}>Rating</Text>
             <View style={styles.sliderRow}>
@@ -229,7 +288,22 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   error: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
-  success: { fontFamily: fonts.medium, fontSize: 13, color: "#2d6a2f", textAlign: "center" },
+  success: { fontFamily: fonts.medium, fontSize: 13, color: colors.accent, textAlign: "center" },
+  photoPicker: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    borderWidth: 1,
+    borderColor: colors.track,
+    borderStyle: "dashed",
+    alignItems: "center",
+    paddingVertical: spacing.lg,
+    gap: spacing.xs,
+  },
+  photoPickerIcon: { fontSize: 26 },
+  photoPickerText: { fontFamily: fonts.medium, fontSize: 13, color: colors.textMuted },
+  photoPreview: { width: "100%", height: 180, borderRadius: radii.md },
+  photoRemove: { alignSelf: "center", padding: spacing.sm },
+  photoRemoveText: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
   footer: {
     paddingHorizontal: spacing.lg,
     paddingTop: spacing.md,

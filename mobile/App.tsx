@@ -10,10 +10,11 @@ import { NavigationContainer } from "@react-navigation/native";
 import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import { StatusBar } from "expo-status-bar";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import type { RootStackParamList, TabParamList } from "./src/navigation";
 import { AuthScreen } from "./src/screens/AuthScreen";
 import { DiscoverScreen } from "./src/screens/DiscoverScreen";
+import { FeedScreen } from "./src/screens/FeedScreen";
 import { LocationGateScreen } from "./src/screens/LocationGateScreen";
 import { OnboardingScreen } from "./src/screens/OnboardingScreen";
 import { ProfileScreen } from "./src/screens/ProfileScreen";
@@ -44,6 +45,18 @@ function HomeStack() {
   );
 }
 
+/** Big #c67c4e circle floating over the bar — the prototype's centered +. */
+function AddButton({ onPress }: { onPress?: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.addButton, pressed && { opacity: 0.85 }]}
+    >
+      <Ionicons name="add" size={30} color="#ffffff" />
+    </Pressable>
+  );
+}
+
 function Tabs() {
   return (
     <Tab.Navigator
@@ -65,10 +78,25 @@ function Tabs() {
         }}
       />
       <Tab.Screen
+        name="FeedTab"
+        component={FeedScreen}
+        options={{
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons
+              name={focused ? "chatbubble" : "chatbubble-outline"}
+              size={24}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tab.Screen
         name="AddTab"
         component={ReviewScreen}
         options={{
-          tabBarIcon: ({ color }) => <Ionicons name="add-circle" size={40} color={color} />,
+          tabBarButton: (props) => (
+            <AddButton onPress={props.onPress ? () => props.onPress?.(undefined as never) : undefined} />
+          ),
         }}
       />
       <Tab.Screen
@@ -92,6 +120,24 @@ function Tabs() {
     </Tab.Navigator>
   );
 }
+
+const styles = StyleSheet.create({
+  addButton: {
+    alignSelf: "center",
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: colors.accent,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: -18,
+    shadowColor: colors.accent,
+    shadowOpacity: 0.35,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 5,
+  },
+});
 
 function Root() {
   const { phase, location } = useSession();

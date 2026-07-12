@@ -1,6 +1,7 @@
 import cors from "cors";
 import express from "express";
 import { env } from "./config/env";
+import { UPLOADS_DIR } from "./routes/reviews";
 import { authRouter } from "./routes/auth";
 import { interactionsRouter } from "./routes/interactions";
 import { preferencesRouter } from "./routes/preferences";
@@ -18,6 +19,9 @@ app.use(express.json({ limit: "16kb" }));
 app.get("/health", (_req, res) => {
   res.json({ ok: true });
 });
+
+// Review photos — served statically, filenames are random hex (no user input).
+app.use("/uploads", express.static(UPLOADS_DIR, { maxAge: "1d", index: false }));
 
 app.use("/auth", authRouter);
 app.use("/shops", shopsRouter);

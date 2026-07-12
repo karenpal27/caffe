@@ -10,10 +10,14 @@ export type RootStackParamList = {
   Profile: undefined;
 };
 
-/** Bottom tab bar — mirrors the prototype's bottom nav. */
+/**
+ * Bottom tab bar — mirrors the prototype's bottom nav exactly:
+ * home · chat (community feed) · big centered + · bookmark · person.
+ */
 export type TabParamList = {
   HomeTab: NavigatorScreenParams<RootStackParamList> | undefined;
-  SavedTab: undefined;
+  FeedTab: undefined;
   AddTab: undefined;
+  SavedTab: undefined;
   ProfileTab: undefined;
 };

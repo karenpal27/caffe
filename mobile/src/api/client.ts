@@ -108,6 +108,12 @@ export interface PreferencesInput {
   maxDistanceMi: number;
   dietary: ("oat" | "almond" | "soy" | "decaf")[];
   needsWifiOutlets: boolean;
+  // Drink preferences from the Figma coffee-prefs screen.
+  coffeeStrength?: number; // 0–4 (X → XX)
+  temp?: "iced" | "hot";
+  syrup?: "none" | "vanilla" | "caramel" | "lavender";
+  milk?: "regular" | "almond" | "soy" | "oat";
+  roast?: "light" | "medium" | "medium_dark" | "dark";
 }
 
 export interface ReviewInput {
@@ -115,6 +121,8 @@ export interface ReviewInput {
   rating: number; // 1–10, matches the prototype's slider
   orderText?: string;
   note?: string;
+  visitedAt?: string; // YYYY-MM-DD
+  photoUrl?: string; // from api.uploadReviewPhoto
 }
 
 export interface MyReview {
@@ -123,7 +131,19 @@ export interface MyReview {
   rating: number;
   order_text: string | null;
   note: string | null;
+  visited_at: string | null;
+  photo_url: string | null;
   updated_at: string;
+}
+
+export interface FeedReview extends Omit<MyReview, "shop_id"> {
+  shop_id: string;
+  reviewer: string;
+}
+
+/** Absolute URL for a server-hosted photo path. */
+export function photoUri(photoPath: string): string {
+  return `${BASE_URL}${photoPath}`;
 }
 
 export const api = {
@@ -145,4 +165,24 @@ export const api = {
   getSavedShops: () => request<{ shops: Shop[] }>("GET", "/interactions/saved"),
   submitReview: (review: ReviewInput) => request<{ ok: true }>("POST", "/reviews", review),
   getMyReviews: () => request<{ reviews: MyReview[] }>("GET", "/reviews/mine"),
+  getRecentReviews: () => request<{ reviews: FeedReview[] }>("GET", "/reviews/recent"),
+  getMe: () => request<{ email: string; createdAt: string }>("GET", "/auth/me"),
+  /** Multipart photo upload; returns the server path for ReviewInput.photoUrl. */
+  uploadReviewPhoto: async (localUri: string): Promise<string> => {
+    const token = await getAccessToken();
+    const form = new FormData();
+    const name = localUri.split("/").pop() ?? "photo.jpg";
+    const ext = name.split(".").pop()?.toLowerCase();
+    const type = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+    // React Native FormData file part
+    form.append("photo", { uri: localUri, name, type } as unknown as Blob);
+    const res = await fetch(`${BASE_URL}/reviews/photo`, {
+      method: "POST",
+      headers: token ? { authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+    if (!res.ok) throw new ApiError(res.status, "upload_failed");
+    const data = (await res.json()) as { photoUrl: string };
+    return data.photoUrl;
+  },
 };

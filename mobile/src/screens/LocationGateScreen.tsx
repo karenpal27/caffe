@@ -4,10 +4,11 @@
  * neighborhood pick or Oxy fallback; blocked → deep-link to Settings.
  */
 
-import { useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import {
   openSystemSettings,
+  resolveLocationIfGranted,
   resolveLocationOrFallback,
   OXY_FALLBACK,
   type Coordinates,
@@ -31,6 +32,23 @@ export function LocationGateScreen() {
   const [asked, setAsked] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  // While we silently check for an existing grant, show a spinner instead of
+  // the gate — returning users go straight to the home feed.
+  const [checking, setChecking] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    resolveLocationIfGranted()
+      .then((coords) => {
+        if (!active) return;
+        if (coords) setLocation(coords);
+        else setChecking(false);
+      })
+      .catch(() => active && setChecking(false));
+    return () => {
+      active = false;
+    };
+  }, [setLocation]);
 
   const requestLocation = async () => {
     setBusy(true);
@@ -43,6 +61,14 @@ export function LocationGateScreen() {
     setAsked(true);
     setBlocked(result.kind === "blocked");
   };
+
+  if (checking) {
+    return (
+      <View style={styles.screen}>
+        <ActivityIndicator color={colors.accent} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

@@ -56,6 +56,27 @@ export type ResolvedLocation = GpsLocation | DeniedLocation | BlockedLocation;
  * A GPS read failure after a grant (airplane mode, sensors off, timeout)
  * degrades to `"denied"` so callers always get usable coordinates.
  */
+/**
+ * Silent launch-time resolve: only succeeds if permission was ALREADY
+ * granted — never shows a dialog. Lets a returning user land straight on
+ * the home feed without re-tapping through the location gate. Coordinates
+ * still live only in memory; nothing is persisted (AGENTS.md §8).
+ * Prefers the OS's cached last-known fix for a fast launch.
+ */
+export async function resolveLocationIfGranted(): Promise<Coordinates | null> {
+  const permission = await Location.getForegroundPermissionsAsync();
+  if (permission.status !== Location.PermissionStatus.GRANTED) return null;
+  try {
+    const last = await Location.getLastKnownPositionAsync();
+    const position =
+      last ??
+      (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
+    return { lat: position.coords.latitude, lng: position.coords.longitude };
+  } catch {
+    return null; // fall through to the normal gate
+  }
+}
+
 export async function resolveLocationOrFallback(): Promise<ResolvedLocation> {
   const permission = await Location.requestForegroundPermissionsAsync();
 

@@ -4,6 +4,7 @@ import jwt from "jsonwebtoken";
 import { z } from "zod";
 import { env } from "../config/env";
 import { query } from "../db/pool";
+import { requireAuth, type AuthedRequest } from "../middleware/auth";
 import { authLimiter } from "../middleware/rateLimit";
 import { validateBody } from "../middleware/validate";
 
@@ -74,6 +75,18 @@ authRouter.post("/login", authLimiter, validateBody(credentialsSchema), async (r
     return;
   }
   res.json({ userId: user.id, ...issueTokens(user.id) });
+});
+
+authRouter.get("/me", requireAuth, async (req: AuthedRequest, res) => {
+  const [user] = await query<{ email: string; created_at: string }>(
+    "SELECT email, created_at FROM users WHERE id = $1",
+    [req.userId],
+  );
+  if (!user) {
+    res.status(401).json({ error: "unauthorized" });
+    return;
+  }
+  res.json({ email: user.email, createdAt: user.created_at });
 });
 
 authRouter.post("/refresh", authLimiter, validateBody(refreshSchema), async (req, res) => {

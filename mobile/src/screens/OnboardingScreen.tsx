@@ -10,7 +10,7 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, type PreferencesInput } from "../api/client";
-import { ChipRow, PrimaryButton, SegmentedToggle } from "../components/ui";
+import { ChipRow, DropdownField, PrimaryButton, SegmentedToggle } from "../components/ui";
 import { useSession } from "../state/session";
 import { colors, fonts, spacing } from "../theme";
 
@@ -24,6 +24,12 @@ export function OnboardingScreen() {
   const [maxDistanceMi, setMaxDistanceMi] = useState(15);
   const [dietary, setDietary] = useState<Dietary[]>([]);
   const [needsWifiOutlets, setNeedsWifiOutlets] = useState(false);
+  // Drink preferences — the Figma coffee-prefs screen fields.
+  const [coffeeStrength, setCoffeeStrength] = useState(2);
+  const [temp, setTemp] = useState<NonNullable<PreferencesInput["temp"]>>("iced");
+  const [syrup, setSyrup] = useState<PreferencesInput["syrup"] | null>(null);
+  const [milk, setMilk] = useState<PreferencesInput["milk"] | null>(null);
+  const [roast, setRoast] = useState<PreferencesInput["roast"] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,6 +47,11 @@ export function OnboardingScreen() {
         maxDistanceMi,
         dietary,
         needsWifiOutlets,
+        coffeeStrength,
+        temp,
+        ...(syrup ? { syrup } : {}),
+        ...(milk ? { milk } : {}),
+        ...(roast ? { roast } : {}),
       });
       completeOnboarding();
     } catch {
@@ -108,7 +119,74 @@ export function OnboardingScreen() {
         </View>
         <Text style={styles.sliderValue}>within {maxDistanceMi} miles</Text>
 
-        <Text style={styles.heading}>Milk & dietary</Text>
+        <Text style={styles.heading}>Coffee Strength</Text>
+        <View style={styles.sliderRow}>
+          <Text style={styles.sliderEnd}>X</Text>
+          <Slider
+            style={styles.slider}
+            minimumValue={0}
+            maximumValue={4}
+            step={1}
+            value={coffeeStrength}
+            onValueChange={setCoffeeStrength}
+            minimumTrackTintColor={colors.accent}
+            maximumTrackTintColor={colors.trackDot}
+            thumbTintColor={colors.accent}
+          />
+          <Text style={styles.sliderEnd}>XX</Text>
+        </View>
+
+        <Text style={styles.heading}>Temp</Text>
+        <SegmentedToggle
+          options={[
+            { value: "iced", label: "Iced" },
+            { value: "hot", label: "Hot" },
+          ]}
+          value={temp}
+          onChange={setTemp}
+          activeColor={colors.accentSoft}
+        />
+
+        <DropdownField
+          label="Syrup"
+          placeholder="Select Syrup"
+          options={[
+            { value: "none", label: "None" },
+            { value: "vanilla", label: "Vanilla" },
+            { value: "caramel", label: "Caramel" },
+            { value: "lavender", label: "Lavender" },
+          ]}
+          value={syrup ?? null}
+          onChange={setSyrup}
+        />
+
+        <DropdownField
+          label="Milk"
+          placeholder="Select Milk"
+          options={[
+            { value: "regular", label: "Regular" },
+            { value: "almond", label: "Almond" },
+            { value: "soy", label: "Soy" },
+            { value: "oat", label: "Oat" },
+          ]}
+          value={milk ?? null}
+          onChange={setMilk}
+        />
+
+        <DropdownField
+          label="Roast"
+          placeholder="Select Roast Type"
+          options={[
+            { value: "light", label: "Light" },
+            { value: "medium", label: "Medium" },
+            { value: "medium_dark", label: "Medium/Dark" },
+            { value: "dark", label: "Dark" },
+          ]}
+          value={roast ?? null}
+          onChange={setRoast}
+        />
+
+        <Text style={styles.heading}>Dietary</Text>
         <ChipRow
           options={[
             { value: "oat", label: "Oat" },

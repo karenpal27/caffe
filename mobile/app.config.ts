@@ -40,6 +40,14 @@ const config: ExpoConfig = {
         // never request ACCESS_BACKGROUND_LOCATION.
         locationAlwaysPermission: false,
         locationAlwaysAndWhenInUsePermission: false,
+      },
+    ],
+    [
+      "expo-image-picker",
+      {
+        // Library-only access for attaching a photo to a review; no camera.
+        photosPermission: "Caffe lets you attach a photo of your drink to a review.",
+        cameraPermission: false,
         isIosBackgroundLocationEnabled: false,
         isAndroidBackgroundLocationEnabled: false,
       },
