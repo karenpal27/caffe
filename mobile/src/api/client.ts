@@ -1,0 +1,129 @@
+/**
+ * Typed fetch wrapper. Attaches the access token, transparently refreshes
+ * once on 401, and never logs tokens or coordinates.
+ */
+
+import {
+  clearTokens,
+  getAccessToken,
+  getRefreshToken,
+  setTokens,
+} from "../lib/secureStore";
+
+// Simulators/emulators reach the dev machine on localhost; override with
+// EXPO_PUBLIC_API_URL for a device on your LAN.
+const BASE_URL = process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3000";
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+  ) {
+    super(`API ${status}: ${code}`);
+  }
+}
+
+async function refreshTokens(): Promise<boolean> {
+  const refreshToken = await getRefreshToken();
+  if (!refreshToken) return false;
+  const res = await fetch(`${BASE_URL}/auth/refresh`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ refreshToken }),
+  });
+  if (!res.ok) {
+    await clearTokens();
+    return false;
+  }
+  const data = (await res.json()) as { accessToken: string; refreshToken: string };
+  await setTokens(data);
+  return true;
+}
+
+async function request<T>(
+  method: "GET" | "POST" | "PUT",
+  path: string,
+  body?: unknown,
+  retried = false,
+): Promise<T> {
+  const token = await getAccessToken();
+  const res = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  if (res.status === 401 && !retried && (await refreshTokens())) {
+    return request<T>(method, path, body, true);
+  }
+  if (!res.ok) {
+    const payload = (await res.json().catch(() => ({ error: "unknown" }))) as {
+      error?: string;
+    };
+    throw new ApiError(res.status, payload.error ?? "unknown");
+  }
+  return (await res.json()) as T;
+}
+
+// ---------- API surface ----------
+
+export interface AuthResponse {
+  userId: string;
+  accessToken: string;
+  refreshToken: string;
+}
+
+export interface Shop {
+  id: string;
+  name: string;
+  lat: number;
+  lng: number;
+  rating: string | number;
+  rating_count: number;
+  price: "$" | "$$" | "$$$";
+  attrs: string[];
+}
+
+export interface Recommendation {
+  shop: Shop & { rating: number; ratingCount: number };
+  score: number;
+  distanceMi: number;
+  reason: string;
+  confidence: "getting_to_know_you" | "high";
+  contributions: {
+    content: number;
+    collab: number;
+    quality: number;
+    context: number;
+    distanceGate: number;
+  };
+}
+
+export interface PreferencesInput {
+  brewPref: "espresso" | "pour_over_filter" | "milk_based" | "matcha_tea" | "cold_brew";
+  primaryUse: "focus_work" | "social" | "quick_grab";
+  priceTolerance: "$" | "$$" | "$$$";
+  maxDistanceMi: number;
+  dietary: ("oat" | "almond" | "soy" | "decaf")[];
+  needsWifiOutlets: boolean;
+}
+
+export const api = {
+  register: (email: string, password: string) =>
+    request<AuthResponse>("POST", "/auth/register", { email, password }),
+  login: (email: string, password: string) =>
+    request<AuthResponse>("POST", "/auth/login", { email, password }),
+  savePreferences: (prefs: PreferencesInput) =>
+    request<{ ok: true }>("PUT", "/preferences", prefs),
+  getRecommendations: (coords?: { lat: number; lng: number }) =>
+    request<{ recommendations: Recommendation[] }>(
+      "POST",
+      "/recommendations",
+      coords ?? {},
+    ),
+  getShop: (id: string) => request<{ shop: Shop }>("GET", `/shops/${id}`),
+  logInteraction: (shopId: string, type: "view" | "tap" | "save" | "dismiss") =>
+    request<{ ok: true }>("POST", "/interactions", { shopId, type }),
+};
