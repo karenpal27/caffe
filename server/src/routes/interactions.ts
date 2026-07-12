@@ -11,6 +11,25 @@ const bodySchema = z.object({
 
 export const interactionsRouter = Router();
 
+/** Shops the caller has saved (latest save wins; dismiss after save hides it). */
+interactionsRouter.get("/saved", requireAuth, async (req: AuthedRequest, res) => {
+  const rows = await query(
+    `SELECT DISTINCT ON (s.id)
+       s.id, s.name, s.lat, s.lng, s.rating, s.rating_count, s.price, s.attrs
+     FROM interactions i
+     JOIN shops s ON s.id = i.shop_id
+     WHERE i.user_id = $1 AND i.type = 'save'
+       AND NOT EXISTS (
+         SELECT 1 FROM interactions d
+         WHERE d.user_id = i.user_id AND d.shop_id = i.shop_id
+           AND d.type = 'dismiss' AND d.created_at > i.created_at
+       )
+     ORDER BY s.id, i.created_at DESC`,
+    [req.userId],
+  );
+  res.json({ shops: rows });
+});
+
 interactionsRouter.post(
   "/",
   requireAuth,

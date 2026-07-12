@@ -110,6 +110,22 @@ export interface PreferencesInput {
   needsWifiOutlets: boolean;
 }
 
+export interface ReviewInput {
+  shopId: string;
+  rating: number; // 1–10, matches the prototype's slider
+  orderText?: string;
+  note?: string;
+}
+
+export interface MyReview {
+  shop_id: string;
+  shop_name: string;
+  rating: number;
+  order_text: string | null;
+  note: string | null;
+  updated_at: string;
+}
+
 export const api = {
   register: (email: string, password: string) =>
     request<AuthResponse>("POST", "/auth/register", { email, password }),
@@ -126,4 +142,7 @@ export const api = {
   getShop: (id: string) => request<{ shop: Shop }>("GET", `/shops/${id}`),
   logInteraction: (shopId: string, type: "view" | "tap" | "save" | "dismiss") =>
     request<{ ok: true }>("POST", "/interactions", { shopId, type }),
+  getSavedShops: () => request<{ shops: Shop[] }>("GET", "/interactions/saved"),
+  submitReview: (review: ReviewInput) => request<{ ok: true }>("POST", "/reviews", review),
+  getMyReviews: () => request<{ reviews: MyReview[] }>("GET", "/reviews/mine"),
 };

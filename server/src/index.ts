@@ -5,6 +5,7 @@ import { authRouter } from "./routes/auth";
 import { interactionsRouter } from "./routes/interactions";
 import { preferencesRouter } from "./routes/preferences";
 import { recommendationsRouter } from "./routes/recommendations";
+import { reviewsRouter } from "./routes/reviews";
 import { shopsRouter } from "./routes/shops";
 
 const app = express();
@@ -23,6 +24,7 @@ app.use("/shops", shopsRouter);
 app.use("/preferences", preferencesRouter);
 app.use("/recommendations", recommendationsRouter);
 app.use("/interactions", interactionsRouter);
+app.use("/reviews", reviewsRouter);
 
 // Central error handler — never leak internals or log request bodies
 // (they can contain credentials or coordinates).

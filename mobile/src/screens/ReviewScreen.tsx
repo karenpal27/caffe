@@ -1,0 +1,241 @@
+/**
+ * Add a Review — matches the prototype (design-reference/add-review.png):
+ * shop search/picker, "What did you order?", 1–10 rating slider, vibes note.
+ * Posts to /reviews (upsert per shop).
+ */
+
+import Slider from "@react-native-community/slider";
+import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import { useEffect, useState } from "react";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { api, type Shop } from "../api/client";
+import { PrimaryButton } from "../components/ui";
+import { colors, fonts, radii, spacing } from "../theme";
+import type { RootStackParamList } from "../navigation";
+
+type ReviewRoute = RouteProp<RootStackParamList, "Review">;
+
+export function ReviewScreen() {
+  const route = useRoute<ReviewRoute>();
+  const navigation = useNavigation();
+  const preselected = route.params?.shop ?? null;
+
+  const [shops, setShops] = useState<Shop[]>([]);
+  const [search, setSearch] = useState("");
+  const [shop, setShop] = useState<Shop | null>(preselected);
+  const [orderText, setOrderText] = useState("");
+  const [rating, setRating] = useState(7);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!preselected) {
+      api
+        .getRecommendations()
+        .then((r) => setShops(r.recommendations.map((rec) => rec.shop)))
+        .catch(() => {});
+    }
+  }, [preselected]);
+
+  const matches =
+    search.length > 0
+      ? shops.filter((s) => s.name.toLowerCase().includes(search.toLowerCase())).slice(0, 5)
+      : [];
+
+  const submit = async () => {
+    if (!shop) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.submitReview({
+        shopId: shop.id,
+        rating,
+        orderText: orderText.trim() || undefined,
+        note: note.trim() || undefined,
+      });
+      setDone(true);
+      setTimeout(() => {
+        setDone(false);
+        if (navigation.canGoBack()) navigation.goBack();
+      }, 1200);
+    } catch {
+      setError("Couldn't submit — try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <Text style={styles.title}>Add a Review</Text>
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+        {!shop ? (
+          <>
+            <TextInput
+              style={styles.search}
+              placeholder="Searching for your coffee shop…"
+              placeholderTextColor={colors.textFaint}
+              value={search}
+              onChangeText={setSearch}
+            />
+            {matches.map((s) => (
+              <Pressable key={s.id} style={styles.result} onPress={() => setShop(s)}>
+                <Text style={styles.resultName}>{s.name}</Text>
+                <Text style={styles.resultMeta}>
+                  ★ {Number(s.rating).toFixed(1)} · {s.price}
+                </Text>
+              </Pressable>
+            ))}
+            {search.length > 0 && matches.length === 0 && (
+              <Text style={styles.hint}>No matches — Caffe only knows its seeded shops so far.</Text>
+            )}
+          </>
+        ) : (
+          <>
+            <View style={styles.shopCard}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.shopName}>{shop.name}</Text>
+                <Text style={styles.resultMeta}>
+                  ★ {Number(shop.rating).toFixed(1)} · {shop.price}
+                </Text>
+              </View>
+              {!preselected && (
+                <Pressable onPress={() => setShop(null)} hitSlop={8}>
+                  <Text style={styles.changeLink}>change</Text>
+                </Pressable>
+              )}
+            </View>
+
+            <Text style={styles.heading}>What did you order?</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g. oat milk latte"
+              placeholderTextColor={colors.textFaint}
+              value={orderText}
+              onChangeText={setOrderText}
+            />
+
+            <Text style={styles.heading}>Rating</Text>
+            <View style={styles.sliderRow}>
+              <Text style={styles.sliderEnd}>1</Text>
+              <Slider
+                style={{ flex: 1, height: 32 }}
+                minimumValue={1}
+                maximumValue={10}
+                step={1}
+                value={rating}
+                onValueChange={setRating}
+                minimumTrackTintColor={colors.accent}
+                maximumTrackTintColor={colors.trackDot}
+                thumbTintColor={colors.accent}
+              />
+              <Text style={styles.sliderEnd}>10</Text>
+            </View>
+            <Text style={styles.ratingValue}>☕ {rating}/10</Text>
+
+            <Text style={styles.heading}>Vibes?</Text>
+            <TextInput
+              style={[styles.input, styles.noteInput]}
+              placeholder="Add more details here!"
+              placeholderTextColor={colors.textFaint}
+              value={note}
+              onChangeText={setNote}
+              multiline
+            />
+
+            {error && <Text style={styles.error}>{error}</Text>}
+            {done && <Text style={styles.success}>Review saved ✓</Text>}
+          </>
+        )}
+      </ScrollView>
+      {shop && (
+        <View style={styles.footer}>
+          <PrimaryButton title={busy ? "…" : "Submit"} onPress={submit} disabled={busy} />
+        </View>
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
+  title: {
+    fontFamily: fonts.semibold,
+    fontSize: 18,
+    color: colors.text,
+    textAlign: "center",
+    paddingVertical: spacing.md,
+  },
+  content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, gap: spacing.sm },
+  search: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md - 2,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: colors.text,
+  },
+  result: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    padding: spacing.md,
+  },
+  resultName: { fontFamily: fonts.semibold, fontSize: 15, color: colors.text },
+  resultMeta: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
+  hint: { fontFamily: fonts.regular, fontSize: 13, color: colors.textFaint, textAlign: "center", marginTop: spacing.sm },
+  shopCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    padding: spacing.md,
+    gap: spacing.sm,
+  },
+  shopName: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
+  changeLink: { fontFamily: fonts.medium, fontSize: 13, color: colors.accent },
+  heading: {
+    fontFamily: fonts.semibold,
+    fontSize: 17,
+    color: colors.text,
+    marginTop: spacing.md,
+  },
+  input: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md - 2,
+    fontFamily: fonts.regular,
+    fontSize: 15,
+    color: colors.text,
+  },
+  noteInput: { minHeight: 88, textAlignVertical: "top" },
+  sliderRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  sliderEnd: { fontFamily: fonts.medium, fontSize: 13, color: colors.textFaint },
+  ratingValue: {
+    fontFamily: fonts.semibold,
+    fontSize: 14,
+    color: colors.accent,
+    textAlign: "center",
+  },
+  error: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
+  success: { fontFamily: fonts.medium, fontSize: 13, color: "#2d6a2f", textAlign: "center" },
+  footer: {
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.sm,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: colors.track,
+  },
+});

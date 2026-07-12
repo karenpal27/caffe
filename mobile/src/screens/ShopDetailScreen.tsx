@@ -7,6 +7,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { RecommendationReason } from "../components/RecommendationReason";
+import { PrimaryButton } from "../components/ui";
 import { colors, fonts, radii, spacing } from "../theme";
 import type { RootStackParamList } from "../navigation";
 
@@ -20,7 +21,7 @@ const COMPONENT_LABELS: { key: keyof Props["route"]["params"]["recommendation"][
   { key: "distanceGate", label: "Distance factor" },
 ];
 
-export function ShopDetailScreen({ route }: Props) {
+export function ShopDetailScreen({ route, navigation }: Props) {
   const { recommendation } = route.params;
   const { shop, reason, confidence, contributions, distanceMi } = recommendation;
 
@@ -66,6 +67,11 @@ export function ShopDetailScreen({ route }: Props) {
           hidden.
         </Text>
       </View>
+
+      <PrimaryButton
+        title="Been here? Add a review"
+        onPress={() => navigation.navigate("Review", { shop })}
+      />
     </ScrollView>
   );
 }
