@@ -5,11 +5,15 @@
  */
 
 import Slider from "@react-native-community/slider";
+import { Ionicons } from "@expo/vector-icons";
 import { useNavigation, useRoute, type RouteProp } from "@react-navigation/native";
+import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { useEffect, useState } from "react";
 import {
+  Dimensions,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +21,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import ConfettiCannon from "react-native-confetti-cannon";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, photoUri, type Shop } from "../api/client";
 import { ChipRow, PrimaryButton } from "../components/ui";
@@ -53,7 +58,7 @@ export function ReviewScreen() {
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // If the user already reviewed this shop, prefill so submitting edits it.
@@ -121,11 +126,13 @@ export function ReviewScreen() {
         visitedAt: visitedDate(visitedWhen),
         ...(photoUrl ? { photoUrl } : {}),
       });
-      setDone(true);
+      // Reward moment: success haptic + confetti pop-up.
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setCelebrate(true);
       setTimeout(() => {
-        setDone(false);
+        setCelebrate(false);
         if (navigation.canGoBack()) navigation.goBack();
-      }, 1200);
+      }, 2400);
     } catch {
       setError("Couldn't submit — try again.");
     } finally {
@@ -135,7 +142,14 @@ export function ReviewScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <Text style={styles.title}>Add a Review</Text>
+      <View style={styles.titleRow}>
+        {navigation.canGoBack() && (
+          <Pressable onPress={() => navigation.goBack()} hitSlop={12} style={styles.backButton}>
+            <Ionicons name="chevron-back" size={24} color={colors.accent} />
+          </Pressable>
+        )}
+        <Text style={styles.title}>{editing ? "Edit your review" : "Add a Review"}</Text>
+      </View>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {!shop ? (
           <>
@@ -248,10 +262,32 @@ export function ReviewScreen() {
             />
 
             {error && <Text style={styles.error}>{error}</Text>}
-            {done && <Text style={styles.success}>Review saved ✓</Text>}
           </>
         )}
       </ScrollView>
+
+      {/* Confetti celebration on successful submit */}
+      <Modal visible={celebrate} transparent animationType="fade">
+        <View style={styles.celebrateScrim}>
+          <ConfettiCannon
+            count={90}
+            origin={{ x: Dimensions.get("window").width / 2, y: -10 }}
+            autoStart
+            fadeOut
+            fallSpeed={2600}
+            colors={[colors.accent, colors.accentSoft, "#ffffff", colors.track]}
+          />
+          <View style={styles.celebrateCard}>
+            <Text style={styles.celebrateEmoji}>☕🎉</Text>
+            <Text style={styles.celebrateTitle}>
+              {editing ? "Review updated!" : "Review posted!"}
+            </Text>
+            <Text style={styles.celebrateBody}>
+              Thanks — every review makes your recommendations smarter.
+            </Text>
+          </View>
+        </View>
+      </Modal>
       {shop && (
         <View style={styles.footer}>
           <PrimaryButton
@@ -267,6 +303,8 @@ export function ReviewScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "center" },
+  backButton: { position: "absolute", left: spacing.lg, zIndex: 1 },
   title: {
     fontFamily: fonts.semibold,
     fontSize: 18,
@@ -327,7 +365,30 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   error: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
-  success: { fontFamily: fonts.medium, fontSize: 13, color: colors.accent, textAlign: "center" },
+  celebrateScrim: {
+    flex: 1,
+    backgroundColor: "rgba(49,49,49,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  celebrateCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.lg,
+    paddingVertical: spacing.xl,
+    paddingHorizontal: spacing.lg,
+    alignItems: "center",
+    gap: spacing.sm,
+    marginHorizontal: spacing.xl,
+  },
+  celebrateEmoji: { fontSize: 40 },
+  celebrateTitle: { fontFamily: fonts.bold, fontSize: 20, color: colors.text },
+  celebrateBody: {
+    fontFamily: fonts.regular,
+    fontSize: 14,
+    color: colors.textMuted,
+    textAlign: "center",
+    lineHeight: 20,
+  },
   photoPicker: {
     backgroundColor: colors.surface,
     borderRadius: radii.md,

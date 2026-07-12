@@ -6,8 +6,9 @@
  */
 
 import Slider from "@react-native-community/slider";
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, type PreferencesInput } from "../api/client";
 import { ChipRow, DropdownField, PrimaryButton, SegmentedToggle } from "../components/ui";
@@ -17,7 +18,7 @@ import { colors, fonts, spacing } from "../theme";
 type Dietary = PreferencesInput["dietary"][number];
 
 export function OnboardingScreen() {
-  const { completeOnboarding } = useSession();
+  const { completeOnboarding, isRetake } = useSession();
   const [brewPref, setBrewPref] = useState<PreferencesInput["brewPref"]>("espresso");
   const [primaryUse, setPrimaryUse] = useState<PreferencesInput["primaryUse"]>("focus_work");
   const [priceTolerance, setPriceTolerance] = useState<PreferencesInput["priceTolerance"]>("$$");
@@ -63,7 +64,14 @@ export function OnboardingScreen() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
-      <Text style={styles.title}>Your taste</Text>
+      <View style={styles.titleRow}>
+        {isRetake && (
+          <Pressable onPress={completeOnboarding} hitSlop={12} style={styles.backButton}>
+            <Ionicons name="chevron-back" size={24} color={colors.accent} />
+          </Pressable>
+        )}
+        <Text style={styles.title}>Your taste</Text>
+      </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         <Text style={styles.heading}>What do you drink?</Text>
         <ChipRow
@@ -218,6 +226,12 @@ export function OnboardingScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
+  titleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  backButton: { position: "absolute", left: spacing.lg, zIndex: 1 },
   title: {
     fontFamily: fonts.semibold,
     fontSize: 18,

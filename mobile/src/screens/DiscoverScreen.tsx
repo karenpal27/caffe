@@ -5,6 +5,7 @@
  */
 
 import { useNavigation } from "@react-navigation/native";
+import * as Haptics from "expo-haptics";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -67,6 +68,7 @@ export function DiscoverScreen() {
   };
 
   const save = (rec: Recommendation) => {
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSaved((prev) => new Set(prev).add(rec.shop.id));
     void api.logInteraction(rec.shop.id, "save", variant).catch(() => {});
   };
