@@ -10,8 +10,11 @@
     "start": "node dist/index.js",
     "migrate": "node-pg-migrate -m src/db/migrations up",
     "seed": "tsx src/seeds/run.ts",
+    "seed:personas": "tsx src/seeds/personas.seed.ts",
     "test": "vitest run",
-    "metrics": "tsx scripts/metrics.ts"
+    "metrics": "tsx scripts/metrics.ts",
+    "evaluate": "tsx scripts/evaluate.ts",
+    "enrich": "tsx scripts/enrichShops.ts"
   },
   "dependencies": {
     "argon2": "^0.41.1",

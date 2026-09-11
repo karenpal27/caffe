@@ -101,6 +101,18 @@ export interface Recommendation {
   };
 }
 
+/** A live coffee shop from Google Places (via our server proxy), not a seed shop. */
+export interface NearbyPlace {
+  placeId: string;
+  name: string;
+  lat: number;
+  lng: number;
+  rating?: number;
+  ratingCount?: number;
+  price?: "$" | "$$" | "$$$";
+  openNow?: boolean;
+}
+
 export interface PreferencesInput {
   brewPref: "espresso" | "pour_over_filter" | "milk_based" | "matcha_tea" | "cold_brew";
   primaryUse: "focus_work" | "social" | "quick_grab";
@@ -173,6 +185,12 @@ export const api = {
       coords ?? {},
     ),
   getShop: (id: string) => request<{ shop: Shop }>("GET", `/shops/${id}`),
+  /** Live Google Places discovery around a point (server-side proxied). */
+  getNearbyPlaces: (coords: { lat: number; lng: number }, radiusMi?: number) =>
+    request<{ places: NearbyPlace[] }>("POST", "/places/nearby", {
+      ...coords,
+      ...(radiusMi !== undefined ? { radiusMi } : {}),
+    }),
   logInteraction: (
     shopId: string,
     type: "view" | "tap" | "save" | "dismiss",

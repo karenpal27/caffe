@@ -4,6 +4,8 @@ import express, { Router, type Request, type Response, type NextFunction } from 
 import rateLimit from "express-rate-limit";
 import { env } from "../config/env";
 import { getMetrics } from "../metrics";
+import { enrichShops } from "../services/enrichShops";
+import { isPlacesConfigured, PlacesNotConfiguredError, PlacesRequestError } from "../services/geo";
 
 /**
  * Founder-only surface. Never referenced by the mobile app.
@@ -53,6 +55,28 @@ adminRouter.get("/metrics", requireAdminToken, async (req, res) => {
     return;
   }
   res.json(await getMetrics(range));
+});
+
+// Refresh seeded shops' rating / rating_count / hours from Google Places.
+// Founder-only and costs API calls, so it sits behind the admin token.
+adminRouter.post("/enrich-shops", requireAdminToken, async (_req, res) => {
+  if (!isPlacesConfigured()) {
+    res.status(503).json({ error: "places_unavailable" });
+    return;
+  }
+  try {
+    res.json(await enrichShops());
+  } catch (err) {
+    if (err instanceof PlacesNotConfiguredError) {
+      res.status(503).json({ error: "places_unavailable" });
+      return;
+    }
+    if (err instanceof PlacesRequestError) {
+      res.status(502).json({ error: "places_upstream_error" });
+      return;
+    }
+    throw err;
+  }
 });
 
 // The dashboard page itself (no data baked in — everything loads via the
