@@ -15,6 +15,13 @@ const envSchema = z.object({
   GOOGLE_PLACES_API_KEY: z.string().default("PLACEHOLDER_NOT_USED_YET"),
   // Founder dashboard access. When unset, all /admin routes return 503.
   ADMIN_TOKEN: z.string().min(32, "ADMIN_TOKEN must be at least 32 chars").optional(),
+  // Passwordless guest sessions for prototype testing (POST /auth/guest).
+  // MUST be "false" in production — it lets anyone mint a real user row with
+  // no credentials. Defaults on so the prototype boots straight into the app.
+  ALLOW_GUEST: z
+    .enum(["true", "false"])
+    .default("true")
+    .transform((v) => v === "true"),
 });
 
 const parsed = envSchema.safeParse(process.env);

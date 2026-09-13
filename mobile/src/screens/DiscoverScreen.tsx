@@ -30,7 +30,7 @@ import type { RootStackParamList } from "../navigation";
 export function DiscoverScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList, "Discover">>();
-  const { location, locationLabel, clearLocation, signOut } = useSession();
+  const { location, locationLabel, clearLocation, signOut, requireOnboarding } = useSession();
   const [recs, setRecs] = useState<Recommendation[] | null>(null);
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
@@ -49,9 +49,12 @@ export function DiscoverScreen() {
       setVariant(res.variant);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) await signOut();
+      // Token valid but no preferences yet (e.g. a guest who hasn't finished
+      // onboarding) — send them to the quiz instead of a dead error.
+      else if (e instanceof ApiError && e.status === 409) requireOnboarding();
       else setError("Couldn't load recommendations. Pull to retry.");
     }
-  }, [location, signOut]);
+  }, [location, signOut, requireOnboarding]);
 
   useEffect(() => {
     void load();

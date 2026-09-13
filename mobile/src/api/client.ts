@@ -164,6 +164,8 @@ export const api = {
     request<AuthResponse>("POST", "/auth/register", { email, password }),
   login: (email: string, password: string) =>
     request<AuthResponse>("POST", "/auth/login", { email, password }),
+  /** Passwordless guest session — the app boots straight in for testing. */
+  guest: () => request<AuthResponse>("POST", "/auth/guest", {}),
   savePreferences: (prefs: PreferencesInput) =>
     request<{ ok: true }>("PUT", "/preferences", prefs),
   getRecommendations: (coords?: { lat: number; lng: number }) =>

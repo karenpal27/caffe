@@ -4,6 +4,7 @@
  * neighborhood pick or Oxy fallback; blocked → deep-link to Settings.
  */
 
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import {
@@ -29,7 +30,8 @@ const NEIGHBORHOODS: { label: string; coords: Coordinates }[] = [
 ];
 
 export function LocationGateScreen() {
-  const { setLocation, locationPickerRequested } = useSession();
+  const { setLocation, locationPickerRequested, canCancelLocation, cancelLocationChange } =
+    useSession();
   // When the user explicitly asked to change area, open with the picker
   // visible and DON'T silently re-resolve GPS (that would bounce them
   // straight back to the feed).
@@ -83,6 +85,14 @@ export function LocationGateScreen() {
 
   return (
     <View style={styles.screen}>
+      {/* Reached from the feed's "change area" → let the user back out without
+          being forced to pick. Hidden on first launch (nowhere to go back to). */}
+      {canCancelLocation && (
+        <Pressable onPress={cancelLocationChange} hitSlop={12} style={styles.back}>
+          <Ionicons name="chevron-back" size={24} color={colors.accent} />
+          <Text style={styles.backText}>Back</Text>
+        </Pressable>
+      )}
       <View style={styles.content}>
         <Text style={styles.emoji}>📍</Text>
         <Text style={styles.title}>Coffee near you</Text>
@@ -126,6 +136,14 @@ export function LocationGateScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background, justifyContent: "center" },
+  back: {
+    position: "absolute",
+    top: 56,
+    left: spacing.lg,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  backText: { fontFamily: fonts.medium, fontSize: 16, color: colors.accent },
   content: { paddingHorizontal: spacing.lg, gap: spacing.md },
   emoji: { fontSize: 44, textAlign: "center" },
   title: {

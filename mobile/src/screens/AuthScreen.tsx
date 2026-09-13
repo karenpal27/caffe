@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
@@ -13,7 +14,7 @@ import { useSession } from "../state/session";
 import { colors, fonts, spacing, radii } from "../theme";
 
 export function AuthScreen() {
-  const { signIn } = useSession();
+  const { signIn, continueAsGuest } = useSession();
   const [mode, setMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -30,6 +31,18 @@ export function AuthScreen() {
       else if (e instanceof ApiError && e.status === 409) setError("That email is taken — try logging in.");
       else if (e instanceof ApiError && e.status === 400) setError("Use a valid email and a password of 8+ characters.");
       else setError("Can't reach the server. Is it running?");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const guest = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await continueAsGuest();
+    } catch {
+      setError("Can't reach the server. Is it running?");
     } finally {
       setBusy(false);
     }

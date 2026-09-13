@@ -6,7 +6,7 @@ import { z } from "zod";
 import { env } from "../config/env";
 import { query } from "../db/pool";
 import { requireAuth, type AuthedRequest } from "../middleware/auth";
-import { authLimiter } from "../middleware/rateLimit";
+import { authLimiter, guestLimiter } from "../middleware/rateLimit";
 import { validateBody } from "../middleware/validate";
 
 const ACCESS_TTL = "15m";
@@ -69,6 +69,42 @@ authRouter.post("/register", authLimiter, validateBody(credentialsSchema), async
     return;
   }
   res.status(201).json({ userId: user.id, ...issueTokens(user.id) });
+});
+
+/**
+ * Passwordless guest session for prototype testing (AGENTS.md §8 is relaxed
+ * here only behind ALLOW_GUEST, which MUST be false in production). Creates a
+ * real, isolated user row so cold-start ranking, saves, and reviews all work,
+ * then hands back tokens exactly like /register. The client routes a fresh
+ * guest into onboarding so the cold-start preference vector still gets built.
+ */
+authRouter.post("/guest", guestLimiter, async (_req, res) => {
+  if (!env.ALLOW_GUEST) {
+    res.status(404).json({ error: "not_found" });
+    return;
+  }
+  // A random, unrecoverable password — guests never log back in; a returning
+  // device reuses its stored token, and a lost token just makes a new guest.
+  const hash = await argon2.hash(randomBytes(32).toString("hex"));
+  let user: { id: string } | undefined;
+  for (let attempt = 0; attempt < 3 && !user; attempt++) {
+    const suffix = randomBytes(4).toString("hex");
+    try {
+      [user] = await query<{ id: string }>(
+        "INSERT INTO users (email, password_hash, username) VALUES ($1, $2, $3) RETURNING id",
+        [`guest_${suffix}@guest.caffe.local`, hash, `guest_${suffix}`],
+      );
+    } catch (err) {
+      const pgErr = err as { code?: string };
+      if (pgErr.code === "23505") continue; // email/username collision — retry
+      throw err;
+    }
+  }
+  if (!user) {
+    res.status(500).json({ error: "internal" });
+    return;
+  }
+  res.status(201).json({ userId: user.id, ...issueTokens(user.id), guest: true });
 });
 
 authRouter.post("/login", authLimiter, validateBody(credentialsSchema), async (req, res) => {
