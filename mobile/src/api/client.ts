@@ -84,6 +84,15 @@ export interface Shop {
   rating_count: number;
   price: "$" | "$$" | "$$$";
   attrs: string[];
+  city?: string;
+  neighborhood?: string;
+}
+
+/** Every shop grouped by its designated neighborhood (browse view). */
+export interface NeighborhoodGroup {
+  neighborhood: string;
+  city: string;
+  shops: Shop[];
 }
 
 export interface Recommendation {
@@ -175,6 +184,8 @@ export const api = {
       coords ?? {},
     ),
   getShop: (id: string) => request<{ shop: Shop }>("GET", `/shops/${id}`),
+  getNeighborhoods: () =>
+    request<{ neighborhoods: NeighborhoodGroup[] }>("GET", "/shops/by-neighborhood"),
   logInteraction: (
     shopId: string,
     type: "view" | "tap" | "save" | "dismiss",

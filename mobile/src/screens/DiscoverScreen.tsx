@@ -115,6 +115,12 @@ export function DiscoverScreen() {
           />
         </View>
         <Pressable
+          onPress={() => navigation.navigate("Neighborhoods")}
+          style={({ pressed }) => [styles.mapButton, pressed && { opacity: 0.8 }]}
+        >
+          <Ionicons name="list-outline" size={20} color="#ffffff" />
+        </Pressable>
+        <Pressable
           onPress={() => navigation.navigate("Map")}
           style={({ pressed }) => [styles.mapButton, pressed && { opacity: 0.8 }]}
         >
