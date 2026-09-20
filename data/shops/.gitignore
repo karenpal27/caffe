@@ -1,0 +1,4 @@
+out/*
+!out/annotations.csv
+.venv/
+__pycache__/
