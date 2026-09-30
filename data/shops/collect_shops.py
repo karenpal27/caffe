@@ -50,10 +50,23 @@ DETAILS_URL = "https://places.googleapis.com/v1/places/{}"
 
 # Rectangles are only the SEARCH scope (low_lat, low_lng, high_lat, high_lng); they are
 # rough and overlap. The neighborhood label comes from the ZIP code in the address.
-# To expand later, add entries here (e.g. "Glassell Park": zips {"90065"}).
+# Comps scope: Eagle Rock, Highland Park, Glassell Park, Pasadena (final, 2026-09-29).
+# To expand later, add entries here; "tiles" splits a big area into several search boxes.
 NEIGHBORHOODS = {
     "Eagle Rock":    {"rect": (34.105, -118.245, 34.160, -118.170), "zips": {"90041"}},
     "Highland Park": {"rect": (34.085, -118.235, 34.135, -118.165), "zips": {"90042"}},
+    # 90065 is shared with Mt. Washington and Cypress Park, so every 90065 shop is labeled
+    # Glassell Park here and carries the neighborhood_from_zip_only flag: check each one and
+    # use neighborhood_override in annotations.csv (Mt. Washington is a valid value).
+    "Glassell Park": {"rect": (34.103, -118.258, 34.138, -118.215), "zips": {"90065"}},
+    # Pasadena is too big for one search box: Text Search stops at 60 results per query,
+    # so the city is searched as 9 tiles. "rect" stays as the overall box for osm_enrich.py.
+    # 91108 (San Marino) and 91030 (South Pasadena) are deliberately NOT included.
+    "Pasadena": {"rect": (34.115, -118.200, 34.200, -118.065),
+                 "tiles": [(la, lo, la2, lo2)
+                           for la, la2 in ((34.115, 34.140), (34.140, 34.165), (34.165, 34.200))
+                           for lo, lo2 in ((-118.200, -118.155), (-118.155, -118.110), (-118.110, -118.065))],
+                 "zips": {"91101", "91103", "91104", "91105", "91106", "91107", "91125"}},
 }
 ZIP_TO_HOOD = {z: h for h, cfg in NEIGHBORHOODS.items() for z in cfg["zips"]}
 
@@ -324,11 +337,72 @@ def review_hints(g):
 # ----------------------------------------------------------------------------
 # Step 1: collect
 # ----------------------------------------------------------------------------
-ANNOT_COLS = ["place_id", "name", "neighborhood", "review_hints", "visited_on", "neighborhood_override",
+ANNOT_COLS = ["place_id", "name", "neighborhood", "review_hints", "visited_on", "source",
+              "neighborhood_override",
               "noise_level", "vibe_tags", "speed_of_service", "seating_capacity", "seating_types",
               "power_outlets", "wifi", "outdoor_seating", "pet_friendly", "milk_alternatives",
               "dietary_options", "drink_specialties", "serves_tea", "specialty_coffee", "roasts_in_house",
               "offering", "variety", "price_level", "parking_ease", "notes"]
+
+# `source` says where a ROW's values came from, so a price read off an online menu
+# is not recorded as something seen in person. Blank means site_visit: the common
+# case stays zero-effort. Confidence follows from the source — a menu on the shop's
+# own site is as good as standing there; a third-party listing is not.
+CONF_RANK = {"low": 1, "medium": 2, "high": 3}
+
+ANNOT_SOURCES = {
+    "site_visit": "high",
+    "owner_website": "high",
+    "survey": "high",
+    "third_party_api": "medium",
+    "crowdsourced_app": "medium",
+    "google_reviews_keyword": "low",
+    "derived": "low",
+}
+
+
+# Shops deliberately left out of the catalog, with the reason. Lives next to this
+# script (not in out/) so it is committed: a scope decision belongs in version
+# control, not in the absence of a row. Deleting a row from annotations.csv is
+# NOT enough — `collect` re-adds any shop it finds that the CSV lacks.
+EXCLUDED_PATH = Path(__file__).resolve().parent / "excluded.csv"
+
+
+def load_excluded(path=None):
+    """place_id -> reason. Missing file means nothing is excluded."""
+    path = path or EXCLUDED_PATH  # read at call time, so tests can point it elsewhere
+    if not path.exists():
+        return {}
+    with path.open(newline="") as f:
+        return {row["place_id"].strip(): (row.get("reason") or "").strip()
+                for row in csv.DictReader(f) if (row.get("place_id") or "").strip()}
+
+
+def ensure_annot_columns(path):
+    """
+    Add any newly-introduced columns to an existing annotations.csv, preserving
+    every value already in it. Without this, appending rows that carry a column
+    the header lacks silently shifts every field one to the left.
+    """
+    if not path.exists():
+        return
+    with path.open(newline="") as f:
+        reader = csv.DictReader(f)
+        existing = list(reader.fieldnames or [])
+        rows = list(reader)
+    missing = [c for c in ANNOT_COLS if c not in existing]
+    if not missing:
+        return
+    # Keep any columns the user added themselves; append ours.
+    fieldnames = existing + missing
+    with path.open("w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames)
+        w.writeheader()
+        for row in rows:
+            row.pop(None, None)
+            w.writerow({k: row.get(k, "") for k in fieldnames})
+    print(f"annotations.csv: added column(s) {', '.join(missing)}; "
+          f"{len(rows)} existing row(s) preserved.")
 
 
 def cmd_collect(args):
@@ -336,10 +410,17 @@ def cmd_collect(args):
     out.mkdir(parents=True, exist_ok=True)
     queries = args.queries or QUERIES
 
+    hoods = getattr(args, "hoods", None) or list(NEIGHBORHOODS)
+    unknown_hoods = [h for h in hoods if h not in NEIGHBORHOODS]
+    if unknown_hoods:
+        sys.exit(f"Unknown --hoods {unknown_hoods}; choose from {list(NEIGHBORHOODS)}")
+    n_boxes = sum(len(NEIGHBORHOODS[h].get("tiles") or [NEIGHBORHOODS[h]["rect"]]) for h in hoods)
+
     if args.dry_run:
-        n = len(NEIGHBORHOODS) * len(queries)
+        n = n_boxes * len(queries)
+        print(f"Searching: {', '.join(hoods)}")
         print(f"Would run up to {n * args.max_pages} text-search calls "
-              f"({len(NEIGHBORHOODS)} neighborhoods x {len(queries)} queries x <= {args.max_pages} pages), "
+              f"({n_boxes} search boxes x {len(queries)} queries x <= {args.max_pages} pages), "
               f"then up to {args.max_details} Place Details calls (the expensive, Atmosphere-tier ones).")
         if args.skip_existing:
             snap = out / "google_snapshot.json"
@@ -353,8 +434,8 @@ def cmd_collect(args):
 
     s = requests.Session()
     candidates = {}
-    for hood, cfg in NEIGHBORHOODS.items():
-        lo_lat, lo_lng, hi_lat, hi_lng = cfg["rect"]
+    boxes = [box for h in hoods for box in (NEIGHBORHOODS[h].get("tiles") or [NEIGHBORHOODS[h]["rect"]])]
+    for lo_lat, lo_lng, hi_lat, hi_lng in boxes:
         for q in queries:
             token = None
             for _ in range(args.max_pages):
@@ -396,7 +477,13 @@ def cmd_collect(args):
     records, dropped, hints = [], [], {}
     rejected = {}
     fetched = 0
+    excluded = load_excluded()
+    skipped_excluded = 0
     for pid, nm in candidates.items():
+        # Checked first, so an excluded shop never costs a Place Details call.
+        if pid in excluded:
+            skipped_excluded += 1
+            continue
         if pid in known:
             records.append(known[pid])
             continue
@@ -425,10 +512,23 @@ def cmd_collect(args):
         records.append(build_record(g, hood, fetched_at))
         hints[pid] = review_hints(g)
 
+    # Keep shops collected in earlier runs that this run's searches did not return
+    # (e.g. --hoods limited the search, or Google ranked them differently today).
+    # A shop is only dropped by an explicit reason: excluded.csv, or its ZIP no longer configured.
+    if args.skip_existing:
+        seen = {r["shop_id"] for r in records}
+        carried = [r for pid, r in known.items()
+                   if pid not in seen and pid not in excluded and r.get("neighborhood") in NEIGHBORHOODS]
+        records.extend(carried)
+        if carried:
+            print(f"Carried forward {len(carried)} previously collected shop(s) not returned by this run's search.")
+
     (out / "google_snapshot.json").write_text(json.dumps(
         {"fetched_at": fetched_at, "records": records, "rejected": rejected}, indent=2))
     write_annotation_rows(out / "annotations.csv", records, hints)
     write_views(out, records)
+    if skipped_excluded:
+        print(f"Skipped {skipped_excluded} shop(s) listed in {EXCLUDED_PATH.name} (not fetched).")
     reused = sum(1 for r in records if r["shop_id"] in known)
     print(f"Kept {len(records)} shops ({reused} reused, {len(records) - reused} newly fetched; "
           f"{fetched} Place Details calls billed); dropped {len(rejected)}:")
@@ -443,14 +543,21 @@ def cmd_collect(args):
 
 
 def write_annotation_rows(path, records, hints):
+    ensure_annot_columns(path)
     existing = set()
     if path.exists():
         with path.open(newline="") as f:
             existing = {row["place_id"] for row in csv.DictReader(f)}
     new_rows = [r for r in records if r["shop_id"] not in existing]
     mode = "a" if path.exists() else "w"
+    # Append against the file's OWN header, not ANNOT_COLS: the user may have added
+    # columns of their own in Sheets, and writing a narrower row would shift fields.
+    fieldnames = ANNOT_COLS
+    if path.exists():
+        with path.open(newline="") as f:
+            fieldnames = csv.DictReader(f).fieldnames or ANNOT_COLS
     with path.open(mode, newline="") as f:
-        w = csv.DictWriter(f, fieldnames=ANNOT_COLS)
+        w = csv.DictWriter(f, fieldnames=fieldnames, extrasaction="ignore")
         if mode == "w":
             w.writeheader()
         for r in new_rows:
@@ -683,43 +790,127 @@ ANNOT_MAP = {
 }
 
 
+def apply_enrichment(by_id, path):
+    """
+    A third-party layer (OpenStreetMap, a paid API, anything), applied BEFORE
+    annotations so a site visit always wins, and only where the value is still
+    unknown so Google's high-confidence fields are never overwritten. Provenance
+    records what the value actually is — never a site visit.
+    """
+    if not path.exists():
+        return 0
+    data = json.loads(path.read_text())
+    source = data.get("source", "third_party_api")
+    confidence = data.get("confidence", "medium")
+    # The schema's provenance enum, not a free-text label.
+    prov_source = data.get("provenance_source", "third_party_api")
+    applied = skipped = 0
+    for shop_id, entry in (data.get("records") or {}).items():
+        rec = by_id.get(shop_id)
+        if rec is None:
+            continue
+        for dotted, field in (entry.get("fields") or {}).items():
+            section, _, key = dotted.partition(".")
+            if section not in rec or key not in rec[section]:
+                continue
+            if rec[section][key] is not None:
+                skipped += 1  # already known from a higher-confidence source
+                continue
+            rec[section][key] = field["value"]
+            rec["provenance"][dotted] = {
+                "source": prov_source, "confidence": confidence,
+                "note": f"{source}: {field.get('note', '')}".strip(),
+            }
+            applied += 1
+    print(f"{path.name}: filled {applied} unknown field(s); left {skipped} alone "
+          f"(already known). Recorded as {prov_source} / {confidence}.")
+    return applied
+
+
 def cmd_merge(args):
     out = Path(args.out)
     snap = json.loads((out / "google_snapshot.json").read_text())["records"]
-    by_id = {r["shop_id"]: r for r in snap}
+    excluded = load_excluded()
+    by_id = {r["shop_id"]: r for r in snap if r["shop_id"] not in excluded}
+    if excluded:
+        dropped_n = sum(1 for r in snap if r["shop_id"] in excluded)
+        print(f"{EXCLUDED_PATH.name}: {dropped_n} shop(s) left out of the catalog.")
+    # Every *_enrichment.json layer, applied in name order so a re-run is
+    # deterministic. Each only fills what is still unknown, so the order between
+    # layers only decides which third party wins a tie — never whether one of
+    # them overwrites Google or a site visit.
+    for layer in sorted(out.glob("*_enrichment.json")):
+        apply_enrichment(by_id, layer)
     errors = 0
+    outranked = []
     apath = out / "annotations.csv"
+    ensure_annot_columns(apath)
     if apath.exists():
         with apath.open(newline="") as f:
             for lineno, row in enumerate(csv.DictReader(f), start=2):
+                if row["place_id"] in excluded:
+                    continue
                 rec = by_id.get(row["place_id"])
                 if rec is None:
                     print(f"annotations.csv line {lineno}: place_id not in snapshot (skipped)")
                     continue
+                # Blank source = site_visit, so the common case needs no typing.
+                row_source = (row.get("source") or "").strip().lower() or "site_visit"
+                if row_source not in ANNOT_SOURCES:
+                    errors += 1
+                    print(f"annotations.csv line {lineno} ({row['name']}), column source: "
+                          f"{row_source!r} not in {sorted(ANNOT_SOURCES)}")
+                    continue
+                row_confidence = ANNOT_SOURCES[row_source]
                 touched = False
                 for col, (sec, key, parse) in ANNOT_MAP.items():
                     raw = (row.get(col) or "").strip()
                     if not raw:
                         continue
                     try:
-                        rec[sec][key] = parse(raw)
+                        value = parse(raw)
                     except ValueError as e:
                         errors += 1
                         print(f"annotations.csv line {lineno} ({row['name']}), column {col}: {e}")
                         continue
-                    rec["provenance"][f"{sec}.{key}"] = {"source": "site_visit", "confidence": "high"}
+                    # An annotation only replaces a known value it is at least as
+                    # trustworthy as. A site visit (high) beats Google (high) — your
+                    # eyes win a tie — but desk research from listings (medium) must
+                    # not overwrite a Google API fact.
+                    held = rec["provenance"].get(f"{sec}.{key}") or {}
+                    if (rec[sec][key] is not None
+                            and CONF_RANK[row_confidence] < CONF_RANK.get(held.get("confidence"), 0)):
+                        if rec[sec][key] != value:
+                            outranked.append((row["name"], f"{sec}.{key}", rec[sec][key], value,
+                                              held.get("source"), row_source))
+                        continue
+                    rec[sec][key] = value
+                    rec["provenance"][f"{sec}.{key}"] = {"source": row_source,
+                                                         "confidence": row_confidence}
                     touched = True
                 ov = (row.get("neighborhood_override") or "").strip()
                 hood_flag = True
                 if ov:
                     rec["neighborhood"] = ov
                     hood_flag = False
-                if touched:
+                # Only an actual visit gets a visit date. Desk research that fills a
+                # row must not stamp today's date as though someone went there.
+                if touched and row_source == "site_visit":
                     rec["meta"]["site_visited_on"] = (row.get("visited_on") or "").strip() or \
                         datetime.now(timezone.utc).date().isoformat()
                 rec["meta"]["review_flags"] = compute_flags(rec, hood_from_zip_only=hood_flag)
     if errors:
         sys.exit(f"{errors} annotation error(s) above; fix annotations.csv and re-run.")
+    if outranked:
+        # Not errors — disagreements worth knowing about. Each is a place where your
+        # notes and Google differ, and a site visit is the tiebreaker.
+        print(f"\n{len(outranked)} annotation value(s) kept out because a more trusted source "
+              f"already had a different value (visit to settle):")
+        for name, path, kept, offered, kept_src, offered_src in outranked[:25]:
+            print(f"  {name[:30]:<32}{path:<28}kept {kept!r} ({kept_src}), "
+                  f"not {offered!r} ({offered_src})")
+        if len(outranked) > 25:
+            print(f"  ... and {len(outranked) - 25} more")
 
     shops = list(by_id.values())
     (out / "shops.json").write_text(json.dumps(shops, indent=2))
@@ -749,6 +940,131 @@ def cmd_merge(args):
         print(f"  {path:<34} {n:>3}/{len(shops)}  {100 * n / max(len(shops), 1):5.0f}%")
 
 
+# ----------------------------------------------------------------------------
+# Field sheet: a printable walking route for the site visits.
+#
+# Only the fields that genuinely need you standing in the shop are on here.
+# Price, menu, offering and drink specialties are all readable from an online
+# menu at your desk, so putting them on a walking sheet wastes the trip.
+# ----------------------------------------------------------------------------
+IN_PERSON_ONLY = ["noise_level", "speed_of_service", "seating_capacity", "variety", "parking_ease"]
+
+SHEET_CSS = """
+@page { size: letter; margin: 0.5in; }
+body { font: 11px/1.35 -apple-system, system-ui, sans-serif; color: #000; background: #fff; margin: 0; }
+h1 { font-size: 15px; margin: 0 0 2px; }
+h2 { font-size: 13px; margin: 14px 0 6px; padding-top: 8px; border-top: 2px solid #000;
+     page-break-after: avoid; }
+.sub { color: #555; font-size: 10px; margin-bottom: 8px; }
+.shop { border: 1px solid #999; padding: 7px 9px; margin-bottom: 7px; page-break-inside: avoid; }
+.hdr { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.name { font-weight: 700; font-size: 12px; }
+.addr { color: #444; font-size: 10px; }
+.hints { font-size: 10px; color: #333; background: #f1f1f1; padding: 3px 5px; margin: 5px 0;
+         border-left: 3px solid #999; }
+table { width: 100%; border-collapse: collapse; margin-top: 4px; font-size: 10px; }
+td { padding: 3px 4px; border-bottom: 1px dotted #bbb; vertical-align: top; }
+td.k { width: 108px; color: #333; }
+.opts { color: #666; }
+.box { display: inline-block; width: 9px; height: 9px; border: 1px solid #000; margin-right: 3px;
+       vertical-align: -1px; }
+.rule { display: inline-block; border-bottom: 1px solid #666; min-width: 90px; }
+@media print { .noprint { display: none; } }
+"""
+
+
+def street_key(address):
+    """
+    Sort by street name then house number, so the sheet follows a walk.
+    Handles "5243 1/2 York Blvd": the fraction belongs to the number, not the
+    street, and treating it as part of the name files the shop under "1/2".
+    """
+    first = (address or "").split(",")[0].strip()
+    parts = first.split()
+    if parts and parts[0].rstrip(".").isdigit():
+        number = int(parts[0].rstrip("."))
+        rest = parts[1:]
+        if rest and re.fullmatch(r"\d+/\d+", rest[0]):
+            rest = rest[1:]
+        return (" ".join(rest).lower(), number)
+    return (first.lower(), 0)
+
+
+def cmd_fieldsheet(args):
+    out = Path(args.out)
+    records = json.loads((out / "google_snapshot.json").read_text())["records"]
+
+    # review_hints live in annotations.csv (the collector put them there as a
+    # prompt for exactly this walk), not in the snapshot record.
+    done, hints_by_id = {}, {}
+    apath = out / "annotations.csv"
+    if apath.exists():
+        with apath.open(newline="") as f:
+            for row in csv.DictReader(f):
+                hints_by_id[row["place_id"]] = (row.get("review_hints") or "").strip()
+                if any((row.get(c) or "").strip() for c in IN_PERSON_ONLY + ["wifi", "power_outlets"]):
+                    done[row["place_id"]] = True
+
+    by_hood = {}
+    for rec in records:
+        if rec["shop_id"] in done and not args.all:
+            continue
+        by_hood.setdefault(rec["neighborhood"], []).append(rec)
+
+    def checks(*labels):
+        return " ".join(f'<span class="box"></span>{l}' for l in labels)
+
+    rows_html = (
+        ('<tr><td class="k">wifi</td><td>' + checks("yes", "no") +
+         ' &nbsp;<span class="opts">(ask if not posted)</span></td></tr>'
+         '<tr><td class="k">power_outlets</td><td>' + checks("none", "limited", "plentiful") + '</td></tr>'
+         '<tr><td class="k">seating_capacity</td><td>' + checks("1", "2", "3", "4", "5") +
+         ' &nbsp;<span class="opts">1 = standing only, 5 = large</span></td></tr>'
+         '<tr><td class="k">seating_types</td><td>' +
+         checks("bar", "communal", "tables", "couches", "window", "patio") + '</td></tr>'
+         '<tr><td class="k">noise_level</td><td>' + checks("1", "2", "3", "4", "5") +
+         ' &nbsp;<span class="opts">1 = silent, 5 = very loud</span></td></tr>'
+         '<tr><td class="k">vibe_tags</td><td>' +
+         checks("quiet_study", "casual_meeting", "social_lively", "quick_grab", "aesthetic",
+                "cozy", "community_hub") + '</td></tr>'
+         '<tr><td class="k">speed_of_service</td><td>' + checks("1", "2", "3", "4", "5") +
+         ' &nbsp;<span class="opts">1 = slow</span></td></tr>'
+         '<tr><td class="k">variety</td><td>' + checks("1", "2", "3", "4", "5") + '</td></tr>'
+         '<tr><td class="k">parking_ease</td><td>' + checks("1", "2", "3", "4", "5") +
+         ' &nbsp;<span class="opts">1 = hopeless</span></td></tr>'
+         '<tr><td class="k">notes</td><td><span class="rule" style="min-width:320px"></span></td></tr>')
+    )
+
+    parts = [f"<!doctype html><meta charset='utf-8'><title>Caffe field sheet</title>"
+             f"<style>{SHEET_CSS}</style>",
+             "<h1>Caffe — site visit field sheet</h1>",
+             f"<div class='sub'>Generated {datetime.now():%Y-%m-%d}. "
+             f"Leave anything you did not actually observe BLANK — blank means unknown, "
+             f"and a guess is worse than a gap. Price, menu, offering and drink specialties "
+             f"are desk work; they are not on this sheet.</div>"]
+
+    total = 0
+    for hood in sorted(by_hood):
+        shops = sorted(by_hood[hood], key=lambda r: street_key(r["location"]["address"]))
+        parts.append(f"<h2>{hood} — {len(shops)} shop(s)</h2>")
+        for rec in shops:
+            total += 1
+            hints = hints_by_id.get(rec["shop_id"], "")
+            hint_html = f"<div class='hints'>Review hints: {hints}</div>" if hints else ""
+            parts.append(
+                f"<div class='shop'><div class='hdr'><span class='name'>{rec['name']}</span>"
+                f"<span class='addr'>{rec['location']['address'].split(',')[0]}</span></div>"
+                f"{hint_html}<table>{rows_html}</table></div>")
+
+    (out / "field_sheet.html").write_text("\n".join(parts), encoding="utf-8")
+    print(f"Wrote {out / 'field_sheet.html'} — {total} shop(s) across {len(by_hood)} neighborhood(s), "
+          f"in walking order by street.")
+    if done and not args.all:
+        print(f"Skipped {len(done)} shop(s) already annotated. Use --all to include them.")
+    print("Open it and print to paper or PDF. Type the results into annotations.csv afterwards;\n"
+          "leave the `source` column blank for anything you saw in person.")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default="out")
@@ -760,10 +1076,16 @@ def main():
                    help="reuse shops already in out/google_snapshot.json; only fetch (and pay for) new ones")
     c.add_argument("--max-pages", type=int, default=3)
     c.add_argument("--queries", nargs="*")
+    c.add_argument("--hoods", nargs="*", metavar="NAME",
+                   help='only SEARCH these neighborhoods, e.g. --hoods "Glassell Park" Pasadena '
+                        '(with --skip-existing, shops from the others are kept)')
     c.set_defaults(fn=cmd_collect)
     m = sub.add_parser("merge")
     m.add_argument("--schema", default="caffe_shop_schema.json")
     m.set_defaults(fn=cmd_merge)
+    fs = sub.add_parser("fieldsheet", help="printable walking route for the site visits")
+    fs.add_argument("--all", action="store_true", help="include shops already annotated")
+    fs.set_defaults(fn=cmd_fieldsheet)
     args = ap.parse_args()
     args.fn(args)
 

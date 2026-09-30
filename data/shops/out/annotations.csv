@@ -1,59 +1,206 @@
-place_id,name,neighborhood,review_hints,visited_on,neighborhood_override,noise_level,vibe_tags,speed_of_service,seating_capacity,seating_types,power_outlets,wifi,outdoor_seating,pet_friendly,milk_alternatives,dietary_options,drink_specialties,serves_tea,specialty_coffee,roasts_in_house,offering,variety,price_level,parking_ease,notes
-ChIJgfYV2cnBwoARHIpfpXbuc8w,Regent Coffee Brew and Bottle House,Eagle Rock,5 reviews; parking:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJS96PjmrBwoARezy49nIu_Jo,PDA Coffee,Eagle Rock,5 reviews; loud:1 small:1 study:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJMdGFOFvBwoARqZQtw_H35hc,Zweet Cafe,Eagle Rock,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJS9YW20vBwoARO8mfEZ49xyI,Unincorporated Coffee Roasters #7,Eagle Rock,5 reviews; parking:1 dogs:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJdaT2eO7BwoARygji_idzBbw,Kumquat Coffee HLP,Highland Park,5 reviews; fast:3 small:2 parking:2 dogs:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJLQqSyf_DwoARRP6yMm3XEm4,Collage Coffee,Highland Park,5 reviews; small:1 study:1 dogs:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJ7biBkFXBwoARt9mkH1wLx0o,Cafe de Leche,Highland Park,5 reviews; study:1 parking:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJQ_zT9uLBwoARb2PJei9UK8c,Lola café,Eagle Rock,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJc3aLSnDBwoAR5RtQ085rm18,Muddy Paw Coffee & Park Eagle Rock,Eagle Rock,5 reviews; dogs:11,,,,,,,,,,,,,,,,,,,,,,
-ChIJjZU2ZgDDwoARU2MWDIdd68c,Kavat Café,Eagle Rock,5 reviews; quiet:1 study:1 parking:1 dogs:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJGfeR2ufDwoARKoyW1OGHwq8,Found Coffee,Eagle Rock,5 reviews; fast:2 spacious:1 parking:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJDaLHoljBwoARw_mKLu19HS8,Loop Espresso Club,Eagle Rock,5 reviews; study:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJkeL_bxDEwoARAAhbEUN213U,Civil Coffee,Highland Park,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJQ7YAXVvBwoARpKItJyBEbvA,Pat & Lorraines Coffee Shop,Eagle Rock,5 reviews; fast:1 slow:1 parking:2 dogs:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJVVAGhj_BwoARJf_VE5bIhKk,Klatch Coffee - Los Angeles (Eagle Rock) Sprouts,Eagle Rock,4 reviews; ,,,,,,,,,,,,,,,,,,,,,,
-ChIJoQ96-xXFwoARMIXveKfgQhM,Lumen Coffee,Highland Park,5 reviews; fast:1 small:1 parking:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJc24NhVXBwoARenmu96HI40g,The Highland Cafe,Highland Park,5 reviews; loud:2 study:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJYUZDl9_FwoARY-I_x3CG_Nk,Vänskap Coffee,Highland Park,5 reviews; loud:1 slow:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJw7TzMQXEwoARr-ZpEVNj6vQ,Tierra Mia Coffee,Highland Park,5 reviews; fast:1 dogs:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJV9oX_IHBwoAR9uAjhjusNPk,Fondry,Highland Park,5 reviews; fast:1 parking:6,,,,,,,,,,,,,,,,,,,,,,
-ChIJu1mlBVrBwoARIBwzaBV3Bws,The Green Bean,Eagle Rock,5 reviews; loud:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJOWqLkCHFwoARsDBtIwcGvlI,Modu Cafe,Highland Park,5 reviews; quiet:1 loud:1 small:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJvbvibgDFwoARJ_BOa-Qe0Do,Caffeineicide,Highland Park,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJkxtPkqjFwoARwOZAWzqZ3pQ,Go Get Em Tiger,Highland Park,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJqb8d4wPBwoAR0YkmaqiEG7U,Penny Oven,Eagle Rock,5 reviews; loud:1 fast:1 parking:2 dogs:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJc5NY0lrBwoARyZVacHe9B2A,Rock'n Egg Cafe,Eagle Rock,5 reviews; quiet:1 loud:1 slow:1 parking:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJ1yB3LC3BwoAR02_jMmWmpHs,Creature's Plants & Coffee,Eagle Rock,5 reviews; quiet:1 parking:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJY0b1LwDFwoARPFZByqzBQ8E,Comet over Delphi,Highland Park,5 reviews; quiet:1 spacious:2 parking:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJ62OIlU_BwoARx9c8T0ZGw20,Starbucks Coffee Company,Eagle Rock,5 reviews; slow:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJXcizT0TFwoARn-_ScX2OQU4,Alfred Coffee,Highland Park,5 reviews; slow:1 study:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJbTigUmbBwoARAFKQssndLUY,Starbucks Coffee Company,Eagle Rock,5 reviews; loud:1 parking:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJFYce9K7BwoARWtKcSlaV8fc,No days off cafe,Eagle Rock,5 reviews; parking:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJU_OwD2fBwoAR79JRa4br_rU,Armon's Restaurant and Coffee Shop,Eagle Rock,5 reviews; fast:1 parking:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJUbaDyv_DwoARj3KHcSPxJoI,"Donut Friend - Highland Park - Dessert, Ice Cream, Coffee & More",Highland Park,5 reviews; small:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJYQ-C6uPDwoARwojgWfkgMZI,Rock Coffee House,Eagle Rock,5 reviews; study:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJ93tOyhHEwoARwNQYEEZw3Y8,La Monarca Bakery & Cafe,Highland Park,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,
-ChIJH0O6Rw3EwoARr6UgfLP8qbI,Starbucks Coffee Company,Highland Park,5 reviews; slow:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJ19kDwHHFwoARdgl1Jpc7TKU,Rosebud Coffee,Highland Park,5 reviews; spacious:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJ218EahDEwoARHgPbSpQ3_XE,Antigua Bread,Highland Park,5 reviews; study:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJgQdhlu7DwoARsYmPiRuDrOc,Starbucks Coffee Company,Eagle Rock,5 reviews; fast:2 slow:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJowrYmMLFwoARfBaOlCGmRNk,Santa Canela,Highland Park,5 reviews; fast:1 slow:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJj6zoLv7DwoARO48pfbTSkMY,Belle's Delicatessen & Bar,Highland Park,5 reviews; fast:1 study:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJqR8DtxHEwoAR0P4kiuoG47A,Kitchen Mouse Cafe,Highland Park,5 reviews; dogs:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJ2YqMO2fBwoAROdv3yuv-ryA,Four Cafe,Eagle Rock,5 reviews; loud:1 fast:2 study:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJ3SkgmXPEwoARUqHw5n5Uc8k,Amara Kitchen,Highland Park,5 reviews; loud:1 fast:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJe8Wx9cPFwoAR7qHYYmpA0cY,Kitchen Mouse The Bakery,Highland Park,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,
-ChIJU2H8f27BwoARxVT9BlfO0HI,Starbucks Coffee Company,Eagle Rock,5 reviews; spacious:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJc69ZuxzEwoAR8XGkdYU3qQA,La Tropicana Market,Highland Park,5 reviews; slow:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJP_1LVL_BwoARskm7jvNm2mM,SILK & JADE,Eagle Rock,5 reviews; slow:1 parking:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJxz2WkkvBwoARhLvUcJsZb7U,Teas With Bees,Eagle Rock,5 reviews; quiet:2,,,,,,,,,,,,,,,,,,,,,,
-ChIJOZUYn9TBwoARt9_IHL3QauY,Tea N’ Me,Eagle Rock,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJ026QVZnBwoARNUlfwNWz-jw,Ding Tea Eagle Rock,Eagle Rock,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJrXcBe0_BwoARKcuo-GhRSXc,Donut Factory,Eagle Rock,5 reviews; quiet:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJO1Ij8I7FwoARq2VjSKYj0I0,Fresco Cafe,Highland Park,2 reviews; ,,,,,,,,,,,,,,,,,,,,,,
-ChIJ6x-QWNLBwoARoOEVnHwLvqQ,Just Cafe,Highland Park,0 reviews; ,,,,,,,,,,,,,,,,,,,,,,
-ChIJ-VN7JeXFwoARh0qGYYsGgOc,C and H Bagels,Highland Park,5 reviews; fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJtxT1oAfEwoARH8eH6J2gifE,Christy's Donuts,Highland Park,5 reviews; slow:1,,,,,,,,,,,,,,,,,,,,,,
-ChIJq6pqhRvEwoARDT0teP7aZA8,ExtraMile,Highland Park,0 reviews; ,,,,,,,,,,,,,,,,,,,,,,
+place_id,name,neighborhood,review_hints,visited_on,source,neighborhood_override,noise_level,vibe_tags,speed_of_service,seating_capacity,seating_types,power_outlets,wifi,outdoor_seating,pet_friendly,milk_alternatives,dietary_options,drink_specialties,serves_tea,specialty_coffee,roasts_in_house,offering,variety,price_level,parking_ease,notes
+ChIJgfYV2cnBwoARHIpfpXbuc8w,Regent Coffee Brew and Bottle House,Eagle Rock,5 reviews; parking:2,,crowdsourced_app,,,casual_meeting|quick_grab|aesthetic,,2,patio,,yes,yes,yes,,,cold_brew,no,yes,yes,coffee_plus_pastries,4,2,,"Great customer care, owner is very much into his craft, they also offer latter art classes and their website goes into a lot of detail + large space"
+ChIJS96PjmrBwoARezy49nIu_Jo,PDA Coffee,Eagle Rock,5 reviews; loud:1 small:1 study:1,,crowdsourced_app,,,quick_grab|aesthetic,,1,patio,,,yes,,,,cold_brew|matcha|flavored_lattes,yes,yes,,,2,1,2,8am-1pm; small space
+ChIJMdGFOFvBwoARqZQtw_H35hc,Zweet Cafe,Eagle Rock,5 reviews; fast:1,,crowdsourced_app,,4,quiet_study|casual_meeting|cozy,,,,limited,yes,yes,yes,,,,yes,yes,,,4,2,2,"full sit-down breakfast/brunch restaurant (reservations, waiter service, alcohol, happy hour specials) where coffee is part of a larger food menu rather than the main draw; owner Nasser T."
+ChIJS9YW20vBwoARO8mfEZ49xyI,Unincorporated Coffee Roasters #7,Eagle Rock,5 reviews; parking:1 dogs:1,,crowdsourced_app,,3,quiet_study|casual_meeting|social_lively,,,,limited,yes,yes,yes,,,,yes,yes,yes,,3,2,3,https://www.yelp.com/biz/unincorporated-coffee-roasters-los-angeles-5?osq=Unincorporated+Coffee+Roasters+%237#reviews
+ChIJdaT2eO7BwoARygji_idzBbw,Kumquat Coffee HLP,Highland Park,5 reviews; fast:3 small:2 parking:2 dogs:1,,crowdsourced_app,,3,casual_meeting|quick_grab,,,,,yes,yes,yes,oat,,espresso|cold_brew|matcha|tea,yes,yes,no,,3,2,3,https://www.yelp.com/biz/kumquat-coffee-los-angeles?osq=Kumquat+Coffee+HLP#reviews
+ChIJLQqSyf_DwoARRP6yMm3XEm4,Collage Coffee,Highland Park,5 reviews; small:1 study:1 dogs:2,,crowdsourced_app,,,quick_grab,4,2,patio,,yes,yes,yes,,,espresso|cold_brew,,yes,,coffee_plus_pastries,,1,3,"est. 2017; distinctive blue tile exterior and interior; very small interior, most seating is outside on a bench or alley patio; owned by Michael S.; no rear parking lot but plenty of metered street parking"
+ChIJ7biBkFXBwoARt9mkH1wLx0o,Cafe de Leche,Highland Park,5 reviews; study:1 parking:2,,crowdsourced_app,,3,cozy|community_hub,,2,couches|patio,,,yes,yes,oat|almond,,espresso|cold_brew|flavored_lattes,yes,yes,yes,coffee_plus_pastries,4,2,3,"Highland Park is the original location (open since 2008, also Hollywood and Pasadena locations); named for owner's mother Mama Rosa; women-owned"
+ChIJQ_zT9uLBwoARb2PJei9UK8c,Lola café,Eagle Rock,5 reviews; fast:1,,crowdsourced_app,,3,social_lively|quick_grab|aesthetic,,,individual_tables|patio,,yes,yes,yes,,,,,no,,coffee_plus_full_menu,,,3,"heads up: this is really a full-service Mexican breakfast/brunch restaurant, not a standalone coffee shop - may not belong in the same category as the rest of your list"
+ChIJc3aLSnDBwoAR5RtQ085rm18,Muddy Paw Coffee & Park Eagle Rock,Eagle Rock,5 reviews; dogs:11,,crowdsourced_app,,3,casual_meeting|community_hub,4,,patio,,yes,yes,yes,,vegan,matcha|seasonal_specialty|flavored_lattes,,yes,,coffee_plus_light_food,3,2,3,combined coffee shop + fenced dog park (rentable for dog birthday parties) - a strong pick if you're highlighting pet-friendly spots
+ChIJjZU2ZgDDwoARU2MWDIdd68c,Kavat Café,Eagle Rock,5 reviews; quiet:1 study:1 parking:1 dogs:1,,crowdsourced_app,,,aesthetic|cozy|community_hub,,,patio,,yes,yes,yes,oat,,tea|flavored_lattes,yes,yes,yes,,4,2,3,co-founded by System of a Down's Serj Tankian; celebrates Armenian coffee culture/heritage; known for the banana terracotta latte
+ChIJGfeR2ufDwoARKoyW1OGHwq8,Found Coffee,Eagle Rock,5 reviews; fast:2 spacious:1 parking:1,,crowdsourced_app,,2,aesthetic|community_hub,4,2,individual_tables|patio,,yes,yes,yes,oat|almond,,espresso|cold_brew|flavored_lattes,yes,yes,,coffee_plus_full_menu,3,2,,owned by Annie; well-loved neighborhood regular spot; closes early (~2-3pm); doubles as a small gift shop with books and local vendor items
+ChIJDaLHoljBwoARw_mKLu19HS8,Loop Espresso Club,Eagle Rock,5 reviews; study:1,,crowdsourced_app,,3,aesthetic|cozy,,4,individual_tables,,yes,yes,yes,oat,,espresso|matcha|tea|flavored_lattes,yes,yes,,coffee_plus_full_menu,4,,,Tokyo espresso-bar concept; dark/moody interior is a popular photo spot; pastries sourced from Cake Monkey
+ChIJkeL_bxDEwoARAAhbEUN213U,Civil Coffee,Highland Park,5 reviews; fast:1,,crowdsourced_app,,3,casual_meeting|aesthetic,,4,individual_tables|patio,,,yes,yes,,gluten_free|vegan,tea|flavored_lattes,yes,yes,,coffee_plus_full_menu,3,1,3,opened by the Morales brothers (formerly of Handsome Coffee Roasters); wifi availability is disputed between Yelp's listing and reviewer experiences - confirm before counting on it for studying
+ChIJQ7YAXVvBwoARpKItJyBEbvA,Pat & Lorraines Coffee Shop,Eagle Rock,5 reviews; fast:1 slow:1 parking:2 dogs:2,,crowdsourced_app,,3,community_hub,4,4,individual_tables|patio,,yes,yes,yes,,vegetarian,espresso,,no,no,coffee_plus_full_menu,,2,4,"classic old-school diner, not really a specialty coffee shop despite the name; known as a filming location for a scene in Reservoir Dogs; closed Mondays"
+ChIJVVAGhj_BwoARJf_VE5bIhKk,Klatch Coffee - Los Angeles (Eagle Rock) Sprouts,Eagle Rock,4 reviews;,,crowdsourced_app,,,quick_grab,,1,,,,no,,,,espresso|flavored_lattes,,yes,,coffee_plus_full_menu,2,,4,"this is a Klatch Coffee kiosk inside the Eagle Rock Sprouts Farmers Market (behind the registers), opened in 2026 - not a standalone cafe; parent company Klatch Coffee is a well-known specialty roaster established 1993"
+ChIJoQ96-xXFwoARMIXveKfgQhM,Lumen Coffee,Highland Park,5 reviews; fast:1 small:1 parking:1,,crowdsourced_app,,,aesthetic,,2,patio,,yes,yes,yes,almond,,espresso|matcha|flavored_lattes,yes,yes,,coffee_plus_pastries,3,,,"corner espresso bar with notable architecture and resident cats; sits in a larger complex that a reviewer noted is still mostly undeveloped; coffee brand originated in Yerevan, Armenia (2021) via EVN Roastery"
+ChIJc24NhVXBwoARenmu96HI40g,The Highland Cafe,Highland Park,5 reviews; loud:2 study:1,,crowdsourced_app,,3,quiet_study|casual_meeting|community_hub,,,patio,,yes,yes,yes,,vegan|vegetarian,tea,yes,yes,,coffee_plus_full_menu,,,3,"veteran-owned; popular neighborhood 'working cafe' for laptops/meetings; located on a busy, vibrant stretch of York Blvd"
+ChIJYUZDl9_FwoARY-I_x3CG_Nk,Vänskap Coffee,Highland Park,5 reviews; loud:1 slow:1,,crowdsourced_app,,,cozy,,,,,yes,yes,yes,,,espresso|matcha,yes,yes,,coffee_plus_pastries,4,,3,"coffee/matcha cart set up inside a thrift/consignment store on Figueroa St - unusual combined shopping + coffee concept; owned by Amzi and Aubrey (Latinx-owned, women-owned); closed Wednesdays; pastries from MOR MOR and other local micro-bakeries"
+ChIJw7TzMQXEwoARr-ZpEVNj6vQ,Tierra Mia Coffee,Highland Park,5 reviews; fast:1 dogs:1,,crowdsourced_app,,3,aesthetic,4,,patio,,yes,yes,yes,oat|almond,vegan,seasonal_specialty|flavored_lattes,yes,yes,,,4,2,,part of the Tierra Mia Coffee chain (multiple LA-area locations); displays coffee bean origins from Latin/Central America; has mobile ordering; reviewers describe this location as a bit tucked away
+ChIJV9oX_IHBwoAR9uAjhjusNPk,Fondry,Highland Park,5 reviews; fast:1 parking:6,,crowdsourced_app,,3,aesthetic,2,,patio,,yes,yes,yes,,,matcha,,,no,coffee_plus_pastries,,,,"Asian-owned, women-owned bakery known for elaborate croissants (name is a play on 'fond of'); limited hours (Wed-Sun 9am-2pm, closed Mon/Tue); historically had long opening-time lines, since eased with a per-customer purchase policy change"
+ChIJu1mlBVrBwoARIBwzaBV3Bws,The Green Bean,Eagle Rock,5 reviews; loud:1,,crowdsourced_app,,,community_hub,,,patio,,yes,yes,,,,tea,yes,,,coffee_plus_pastries,3,,3,"heads up: this is literally the on-campus coffee shop at Occidental College (1600 Campus Rd) - worth double-checking it's still open to the public/not just students, since the only reviews on file are quite old (2011-2018) and sparse, suggesting low foot traffic or a possible operational change since"
+ChIJOWqLkCHFwoARsDBtIwcGvlI,Modu Cafe,Highland Park,5 reviews; quiet:1 loud:1 small:1,,crowdsourced_app,,,aesthetic,4,2,patio,,yes,yes,,,gluten_free,matcha|tea,yes,,,coffee_plus_pastries,,,,"Asian-owned, women-owned cafe known for an especially striking Japanese-aesthetic pastry case; gets busy midday; workable for laptop use mainly in non-peak hours per a Yelp Q&A"
+ChIJvbvibgDFwoARJ_BOa-Qe0Do,Caffeineicide,Highland Park,5 reviews; fast:1,,crowdsourced_app,,,quick_grab|aesthetic|community_hub,4,1,,,,no,,oat,,espresso|matcha|tea,yes,yes,no,coffee_plus_pastries,3,,4,"mobile/pop-up coffee stand at York Blvd & N. Figueroa St in Highland Park, run by Daniel, positioned right across the street from a Starbucks; does IG livestreams; sells Homeboy Industries pastries; open Wed-Sun 6am-1pm only, closed Mon/Tue"
+ChIJkxtPkqjFwoARwOZAWzqZ3pQ,Go Get Em Tiger,Highland Park,5 reviews; fast:1,,crowdsourced_app,,3,aesthetic|cozy|community_hub,,2,patio,,yes,yes,yes,almond|macadamia,vegan,matcha|seasonal_specialty,yes,yes,,coffee_plus_full_menu,3,,3,"part of the well-known Go Get Em Tiger LA specialty-coffee mini-chain; this location shares a covered courtyard with neighboring restaurants, and food/drink pickup happens on different sides of the building which can be confusing"
+ChIJqb8d4wPBwoAR0YkmaqiEG7U,Penny Oven,Eagle Rock,5 reviews; loud:1 fast:1 parking:2 dogs:1,,crowdsourced_app,,3,cozy,4,4,individual_tables|patio,,yes,yes,yes,,gluten_free|vegan|vegetarian,,,yes,no,coffee_plus_full_menu,,2,3,"women-owned, established 2019; coffee is GroundWorks Coffee rather than roasted on site; bread and pastries are baked in-house; storefront can be easy to miss driving by - look for the pop-up tent and picnic tables out front"
+ChIJc5NY0lrBwoARyZVacHe9B2A,Rock'n Egg Cafe,Eagle Rock,5 reviews; quiet:1 loud:1 slow:1 parking:1,,crowdsourced_app,,3,casual_meeting|social_lively,,4,patio,,yes,yes,yes,,vegetarian,espresso,,no,no,coffee_plus_full_menu,,,3,"casual Hawaiian-inspired breakfast diner; sister location to Nick's Cafe in Dogtown (Venice); closed Mondays and Tuesdays; coffee is standard diner coffee, not a specialty program"
+ChIJ1yB3LC3BwoAR02_jMmWmpHs,Creature's Plants & Coffee,Eagle Rock,5 reviews; quiet:1 parking:2,,crowdsourced_app,,,quiet_study|aesthetic,,,patio,,yes,yes,,,,espresso|matcha|seasonal_specialty,yes,yes,,,4,,,"queer-owned combined plant nursery and specialty coffee shop spanning 12,000 sq ft with a 50-foot greenhouse - a unique concept blending plant shopping with a coffee hangout; repeatedly called out as great for studying or working"
+ChIJY0b1LwDFwoARPFZByqzBQ8E,Comet over Delphi,Highland Park,5 reviews; quiet:1 spacious:2 parking:2,,crowdsourced_app,,3,social_lively|aesthetic,,2,individual_tables|couches,,,,yes,,,espresso|matcha|flavored_lattes,yes,yes,,coffee_plus_pastries,4,,,"very popular, design-forward specialty coffee bar (minimalist industrial look, soaring ceilings, retractable windows); gets crowded and photo-crowd heavy on weekends, seating fills fast - better for a quick stop than settling in to work"
+ChIJXcizT0TFwoARn-_ScX2OQU4,Alfred Coffee,Highland Park,5 reviews; slow:1 study:1,,crowdsourced_app,,3,casual_meeting|aesthetic,4,4,,,,,yes,,,espresso|matcha|flavored_lattes,yes,yes,,coffee_plus_full_menu,,,,"part of the well-known Alfred Coffee LA chain (est. 2013, originally on Melrose Place); card only, no cash accepted"
+ChIJFYce9K7BwoARWtKcSlaV8fc,No days off cafe,Eagle Rock,5 reviews; parking:1,,crowdsourced_app,,,aesthetic,4,4,,,,,yes,,,flavored_lattes,,yes,,,3,2,3,est. 2022; operates as a coffee counter inside Wallflour Pizza on Colorado Blvd (not a standalone storefront); closed Mondays and Tuesdays
+ChIJU_OwD2fBwoAR79JRa4br_rU,Armon's Restaurant and Coffee Shop,Eagle Rock,5 reviews; fast:1 parking:2,,crowdsourced_app,,3,casual_meeting|community_hub,,,bar|individual_tables|patio,,yes,yes,yes,,vegetarian,,,no,no,coffee_plus_full_menu,,2,,"beloved OG local diner known for its green salsa and an eclectic American/Thai/Mexican menu; open for both breakfast/lunch and dinner on weekdays; despite the name, coffee here is standard diner coffee rather than a specialty program"
+ChIJUbaDyv_DwoARj3KHcSPxJoI,"Donut Friend - Highland Park - Dessert, Ice Cream, Coffee & More",Highland Park,5 reviews; small:1,,crowdsourced_app,,3,,,,patio,,yes,yes,yes,,vegan|vegetarian,,,,,coffee_plus_pastries,4,,,"heads up: this is primarily a renowned donut/dessert shop (DIY customizable vegan donuts), not a coffee-focused cafe; everything is made in-house; open later than most other spots on this list (until 9-10pm)"
+ChIJYQ-C6uPDwoARwojgWfkgMZI,Rock Coffee House,Eagle Rock,5 reviews; study:2,,crowdsourced_app,,3,community_hub,,4,bar|communal_table|individual_tables|patio,plentiful,yes,yes,yes,,,espresso|matcha|tea,yes,yes,,coffee_plus_full_menu,3,,3,"recently renovated and reopened under new ownership (Melissa S.) as of 2026; doubles as a neighborhood community center - hosts family movie nights, dance classes and a weekly Wednesday game night; confirmed AC, wifi and laptop outlets, making it a solid work spot"
+ChIJ93tOyhHEwoARwNQYEEZw3Y8,La Monarca Bakery & Cafe,Highland Park,5 reviews;,,crowdsourced_app,,2,cozy,,,patio,,yes,yes,yes,,gluten_free|vegan,,,,no,coffee_plus_full_menu,,,,Latinx-owned Mexican bakery chain with multiple LA-area locations; known especially for its wide range of conchas; sits right next to Alfred Coffee on Figueroa St; primarily a bakery destination with coffee as a complement
+ChIJ19kDwHHFwoARdgl1Jpc7TKU,Rosebud Coffee,Highland Park,5 reviews; spacious:1,,crowdsourced_app,,3,social_lively|aesthetic,,4,individual_tables|patio,,yes,yes,yes,almond,,,,yes,yes,coffee_plus_full_menu,,,4,"Not-for-profit coffee shop that funds job training for local youth (formerly homeless/transitional-age, 16-24) via barista internships - this is their 2nd location (original in Pasadena has a brewery). One reviewer felt the HLP location is more sterile/minimalist and cant compete with the Pasadena spot. Wheelchair accessible, ASL proficient staff, braille menus."
+ChIJ218EahDEwoARHgPbSpQ3_XE,Antigua Bread,Highland Park,5 reviews; study:1,,crowdsourced_app,,3,casual_meeting|social_lively|aesthetic,,,individual_tables|patio,,yes,yes,yes,,,,,yes,,coffee_plus_full_menu,,2,3,"Popular Guatemalan bakery/restaurant, more food/breakfast-focused than a classic coffee shop, though Guatemalan coffee is a highlight. A recent (Jul 2026) reviewer flagged declining food quality since a price increase - worth double checking if this fits your dataset scope."
+ChIJowrYmMLFwoARfBaOlCGmRNk,Santa Canela,Highland Park,5 reviews; fast:1 slow:1,,crowdsourced_app,,3,cozy,,2,,,,,yes,,,,,,,coffee_plus_pastries,,,,"Small bakery-cafe best known for pastries/churros/conchas - several reviewers found the coffee itself underwhelming (weak, watery, or pricey for the size) while praising the baked goods. Ordering process described as awkward given the small space."
+ChIJj6zoLv7DwoARO48pfbTSkMY,Belle's Delicatessen & Bar,Highland Park,5 reviews; fast:1 study:1,,crowdsourced_app,,3,casual_meeting|aesthetic,,,patio,,yes,yes,yes,,gluten_free|vegan,,,,,coffee_plus_full_menu,,,3,"Primarily a bagel shop/Jewish deli with a full bar for evening service, not really a coffee-focused spot - worth double checking whether it fits your coffee-shop dataset scope even though Yelp files it under Coffee & Tea."
+ChIJqR8DtxHEwoAR0P4kiuoG47A,Kitchen Mouse Cafe,Highland Park,5 reviews; dogs:1,,crowdsourced_app,,3,casual_meeting|social_lively|aesthetic,,2,patio,,yes,yes,yes,,gluten_free|vegan|vegetarian,,,,,coffee_plus_full_menu,,,3,"Popular women-owned vegan/gluten-free breakfast & brunch spot - food-focused with long wait times reported rather than a coffee destination; coffee itself isnt highlighted in the reviews sampled, worth checking if it fits your dataset scope."
+ChIJ2YqMO2fBwoAROdv3yuv-ryA,Four Cafe,Eagle Rock,5 reviews; loud:1 fast:2 study:1,,crowdsourced_app,,3,casual_meeting|social_lively,,,patio,,,,,,vegan|vegetarian,,,,,coffee_plus_light_food,,2,3,"Seasonal New American lunch cafe, food/salad/sandwich-focused (not a coffee destination) - no coffee drinks came up in the reviews sampled, worth checking if it fits your dataset scope even though Yelp lists it near Breakfast & Brunch spots."
+ChIJ3SkgmXPEwoARUqHw5n5Uc8k,Amara Kitchen,Highland Park,5 reviews; loud:1 fast:1,,crowdsourced_app,,3,casual_meeting|aesthetic,,,individual_tables|patio,,,yes,yes,,gluten_free|vegan,matcha,yes,,,coffee_plus_full_menu,,,3,"Popular gluten-free/paleo-friendly breakfast spot, Latinx- and women-owned. Food consistently praised but several reviewers (2026) flagged unfriendly/superficial customer service. Wifi info conflicts: Yelp amenity tag says yes, but an older owner Q&A says no wifi - worth a quick call to confirm if that matters for your dataset."
+ChIJe8Wx9cPFwoAR7qHYYmpA0cY,Kitchen Mouse The Bakery,Highland Park,5 reviews;,,crowdsourced_app,,,aesthetic|cozy,,,patio,,yes,yes,,oat|soy,gluten_free|vegan,,,,,coffee_plus_light_food,,,2,"Sister bakery location to Kitchen Mouse Cafe, around the corner - fully vegan and mostly gluten-free. Coffee is secondary to the bakery/sandwich menu in the reviews sampled."
+ChIJc69ZuxzEwoAR8XGkdYU3qQA,La Tropicana Market,Highland Park,5 reviews; slow:1,,crowdsourced_app,,3,aesthetic,,2,individual_tables|patio,,yes,yes,yes,,vegan,matcha,yes,,,coffee_plus_full_menu,,,3,"This is primarily a neighborhood grocery/market with a coffee counter and juice bar tucked inside, rather than a dedicated coffee shop - worth checking if it fits your dataset scope. Latina-owned and well-loved by regulars."
+ChIJP_1LVL_BwoARskm7jvNm2mM,SILK & JADE,Eagle Rock,5 reviews; slow:1 parking:1,,crowdsourced_app,,,cozy,,2,patio,,yes,yes,yes,,,tea,yes,no,,,,,3,"FLAG: This is a no-coffee, reservation-based Taiwanese tea house (open Fri 5-8pm and Sat 10am-3pm only, closed all other days) - not a walk-in coffee shop. Definitely double check if this belongs in your coffee-shop dataset."
+ChIJxz2WkkvBwoARhLvUcJsZb7U,Teas With Bees,Eagle Rock,5 reviews; quiet:2,,crowdsourced_app,,,,,,,,,,,,,,yes,,,,,,,"FLAG: Yelp listing is essentially empty - 0 reviews, no hours, no amenities, no menu, address on Sierra Villa Dr in Eagle Rock (residential-looking street). Could not confirm this is an operating walk-in tea/coffee business. Recommend verifying it still exists / is open to the public before including it in your dataset."
+ChIJOZUYn9TBwoARt9_IHL3QauY,Tea N’ Me,Eagle Rock,5 reviews; fast:1,,crowdsourced_app,,3,,2,3,individual_tables|couches|patio,,yes,yes,yes,almond|soy,vegan,tea,yes,,,,,,4,"Boba/milk tea shop, not primarily a coffee destination (menu is tea and smoothie focused) - open late (until midnight most nights). Some reviewers noted drinks run sweet by default; can ask for less sugar."
+ChIJ026QVZnBwoARNUlfwNWz-jw,Ding Tea Eagle Rock,Eagle Rock,5 reviews; fast:1,,crowdsourced_app,,3,casual_meeting|social_lively,4,2,individual_tables|patio,,yes,yes,yes,,,tea,yes,,,,,,,"Primarily a boba/bubble tea chain location rather than a coffee shop, though it does offer a couple of coffee drinks. Has board games available for hanging out."
+ChIJrXcBe0_BwoARKcuo-GhRSXc,Donut Factory,Eagle Rock,5 reviews; quiet:1,,crowdsourced_app,,,casual_meeting,,2,patio,,,yes,yes,,,tea,yes,,,coffee_plus_light_food,,,4,"Classic mom-and-pop donut shop (open 5am-6pm) that also does made-to-order sandwiches, smoothies, and Vietnamese iced coffee. One reviewer contrasted it favorably with Starbucks. Coffee is a side offering rather than the main draw."
+ChIJO1Ij8I7FwoARq2VjSKYj0I0,Fresco Cafe,Highland Park,2 reviews;,,crowdsourced_app,,,community_hub,,,,,yes,,,,,,,,no,coffee_only,,,4,"FLAG: This is essentially a small coffee counter inside a grocery store (Fresco Community Market, 5914 Monterey Rd, in Montecito Heights near Highland Park), not a standalone coffee shop - it did not surface as its own listing on Yelp with a real amenity profile. One Google review specifically said it is really just an in-grocery-store cafe spot, not a regular coffee spot. Listing also shows as possibly closed. Worth confirming it is still operating before including it in your dataset."
+ChIJ6x-QWNLBwoARoOEVnHwLvqQ,Just Cafe,Highland Park,0 reviews;,,,,,,,,,,,,,,,,,,,,,,,"FLAG: Essentially no public data available - 0 reviews on Yelp/Google, no photos, no listed hours or website. Google Maps marks it as possibly closed (4908 York Blvd, Highland Park). Strongly recommend verifying in person or dropping it from the dataset if it no longer exists."
+ChIJ-VN7JeXFwoARh0qGYYsGgOc,C and H Bagels,Highland Park,5 reviews; fast:1 parking:1,,crowdsourced_app,,2,casual_meeting,,,patio,,,yes,yes,,vegetarian,,,,,coffee_plus_full_menu,,2,,"Sourdough bagel shop (closed Tuesdays) - food/bagel-focused, coffee not highlighted in the reviews sampled. Worth checking if it fits your coffee-shop dataset scope."
+ChIJtxT1oAfEwoARH8eH6J2gifE,Christy's Donuts,Highland Park,5 reviews; slow:1,,crowdsourced_app,,,community_hub,,,,,,,,,,tea,yes,,no,coffee_plus_light_food,,,,"Classic no-frills neighborhood donut shop (open since the 90s per a longtime customer) - donuts are the draw, with coffee as a basic add-on rather than a specialty offering. Open early (5am-8pm)."
+ChIJq6pqhRvEwoARDT0teP7aZA8,ExtraMile,Highland Park,0 reviews;,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ65JNMYvBwoAR96fgrmHvg1Q,And Destroy Coffee & Gaming,Glassell Park,5 reviews; spacious:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJsTMXlTbBwoARCm6ftRu68Vw,Habitat Coffee,Glassell Park,5 reviews; quiet:1 loud:1 fast:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJbaXblkjBwoARFH6dCRMUx_0,Starbucks,Glassell Park,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJIbdbkvvBwoARHQB3_CWU9ww,Hilltop Coffee + Kitchen - Eagle Rock,Glassell Park,5 reviews; parking:1 dogs:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ-cmbGTDBwoARtiz9SzEH5Qg,Yaro Roastroom,Glassell Park,0 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJATsKNADBwoARRMqZIC0YpYI,The Highland Cafe,Glassell Park,5 reviews; study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJeWYRKDnBwoARdn9PDGVvEQQ,Little Ripper LA,Glassell Park,5 reviews; fast:1 slow:1 spacious:2 study:1 dogs:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJVcJcYufBwoAR6KOBfsDAgnQ,Quat LA,Glassell Park,5 reviews; slow:1 small:3 parking:1 dogs:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJDcZb5J7HwoARnRhGcsfolCw,Little Barn Coffee House,Glassell Park,5 reviews; slow:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJTQXN5mDBwoARwPGcrswuYYc,Cafe Rich,Glassell Park,5 reviews; quiet:1 loud:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJtT1yZzPBwoARzXlMBat46mc,Lemon Poppy Kitchen,Glassell Park,5 reviews; dogs:5,,,,,,,,,,,,,,,,,,,,,,,
+ChIJqz1WgUzBwoARPxiEbEL_xKI,Sugarbloom Bakery,Glassell Park,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJZ3ZO8EjBwoARM_u5WLjGNLY,Happy Donuts,Glassell Park,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJbUH8zy7BwoARhEOwynMqCas,Yum Yum Donuts,Glassell Park,5 reviews; fast:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ7wPG-zjBwoAR5oWpZu8fwbU,Donut Star,Glassell Park,5 reviews; study:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJV66OgArEwoARtuuswsvJUCQ,La Perlita,Highland Park,5 reviews; loud:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJnV8qcQDDwoARpdZMri4Xevg,RE: COFFEE,Pasadena,5 reviews; fast:1 slow:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJZT3foJvDwoARhuKpmvnhqGk,Bu Pastry Bar,Pasadena,5 reviews; parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJxU9ejKDEwoAR2WKIaWzqv_c,Peet's Coffee,Pasadena,5 reviews; spacious:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJz3TRdKjEwoARq6fZoKjdMTA,Red Door Cafe,Pasadena,5 reviews; fast:3 slow:1 small:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJJcNh3RXDwoAR24v42kPUiVA,The Caffeinated Cart,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJIX7b6EnDwoARYHvf6fUce8M,mandarin coffee stand,Pasadena,5 reviews; small:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJEREULWXFwoARHPcZCyAM-Dc,Sidecar Doughnuts & Coffee,Pasadena,5 reviews; fast:2 small:1 parking:3,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ18_Dan3DwoARks_vk8taqMU,Jones Coffee Roasters,Pasadena,5 reviews; fast:2 study:3 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ22yIAV_DwoARWoKbWuXJs9A,The Coffee Bean & Tea Leaf,Pasadena,5 reviews; fast:3 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJzZ-JqYLEwoAR2_ZtlPP-f98,Starbucks Coffee Company,Pasadena,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJjwlAinzDwoARna7_-Y2xpW8,Starbucks Coffee Company,Pasadena,5 reviews; loud:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJx5VXWV7DwoARmh5lzaJbkp8,Corner Bakery Cafe,Pasadena,5 reviews; parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJy8Y9hqDEwoARXIY7G9VqiFE,Starbucks Coffee Company,Pasadena,5 reviews; study:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJKT5Vc1_DwoARUMOZwe5VdFo,Winchell's Donut House,Pasadena,5 reviews; parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJMc4fXSXFwoARkyLpee9MbpU,Cafe Zuma Collective,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJI8I612PDwoARMq_e7qGLQms,Superba Snacks + Coffee,Pasadena,5 reviews; fast:2 slow:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ5av-WFjDwoARxClesIGioO0,The Café at Broad,Pasadena,5 reviews; quiet:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJhRhLHXzDwoARG2ILb6HBHaM,Starbucks Coffee Company,Pasadena,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJNa6rEH7DwoARs0i0ePz66ik,Rose Tree Cottage,Pasadena,5 reviews; small:2 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJHa4mM1fDwoARtf93vUyAVp0,Pillow Talk Cafe Pasadena,Pasadena,5 reviews; loud:1 fast:1 slow:1 small:2 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJj1fNYl_DwoARIRDkbDfg6BU,Tpumps,Pasadena,5 reviews; fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJJQ14OdTbwoARXHbwGKzFaoc,Klatch Coffee Pasadena,Pasadena,5 reviews; fast:1 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJQdStdpTDwoARZzv1bXzHt_s,Little Flower,Pasadena,5 reviews; fast:1 small:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJF4DRHZ7DwoARc-NTCwqkle4,Garden Cafe at Norton Simon Museum,Pasadena,5 reviews; fast:1 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ_eZZvKbDwoARjhLchVUnxF4,Bean Sprouts,Pasadena,5 reviews; fast:1 slow:1 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJceUIJQDDwoARJZw-GFVzMjs,Criterion coffee,Pasadena,5 reviews; study:1 dogs:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJyVpJUVnDwoAR4zej2ewfV_I,Fika Fika Coffee,Pasadena,5 reviews; quiet:3 slow:1 spacious:1 parking:3,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ0QxC5ODDwoAR6mromaIHEak,Republik Coffee Pasadena,Pasadena,5 reviews; parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJq_c4OHDDwoAR7ICGHOZ-Oyo,Copa Vida,Pasadena,5 reviews; fast:1 spacious:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJEYsmw6TDwoARgxCmrWhmwQE,Tepito Coffee,Pasadena,5 reviews; slow:1 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJvWL4E8_DwoARmYBUNmDOGiE,Blue Bottle Coffee,Pasadena,5 reviews; parking:3,,,,,,,,,,,,,,,,,,,,,,,
+ChIJn4Rte2jDwoARms-hljrIeII,Urth Caffe Pasadena,Pasadena,5 reviews; quiet:1 fast:1 slow:1 spacious:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ82bFu3HDwoARU3rwcEKE-MU,Intelligentsia Coffee Pasadena Coffeebar,Pasadena,5 reviews; loud:2 fast:1 spacious:2 parking:4,,,,,,,,,,,,,,,,,,,,,,,
+ChIJawhgdJXDwoAR_FK56wzV-LY,Alfred Coffee,Pasadena,5 reviews; loud:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJv7DNMVDDwoARRlQOVv48P9g,Starbucks Coffee Company,Pasadena,5 reviews; fast:1 slow:1 spacious:1 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJA5UNSFzDwoAR-pLMxSIH4UY,Philz Coffee,Pasadena,5 reviews; fast:1 spacious:1 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ4-W0EwDDwoARrKupyjmQipA,Tierra Mia Coffee Drive Thru,Pasadena,5 reviews; fast:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJCV56KAzDwoARxHl6h-E3ZhI,Starbucks Coffee Company,Pasadena,5 reviews; fast:2 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJxX39Sm_DwoARTagfk3zJVio,Starbucks Coffee Company,Pasadena,5 reviews; fast:3 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJI6TU93DDwoARIkpmZOT1QN4,Crepes de Paris,Pasadena,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJg0TIG2_DwoARRZMFfIaKJD8,Europane Bakery,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ1egKiJrDwoARSNjlqdJLGz0,DASH COFFEE BAR,Pasadena,5 reviews; fast:1 small:1 parking:3,,,,,,,,,,,,,,,,,,,,,,,
+ChIJAWpe0UDDwoARcesM5UyudWo,Hello You're Welcome,Pasadena,5 reviews; quiet:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJD2ZpMUzDwoAR37T4-YPV_GI,Kissa by Motto,Pasadena,5 reviews; dogs:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJHzmWYIXDwoARPA36kc4B0to,Milk Brew,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJAQDQ13DDwoARK3kqJsLXzSU,Motto Tea Cafe - Pasadena,Pasadena,5 reviews; quiet:1 loud:1 fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJXzce7nfDwoAR64D1cmKTk78,The Boy & The Bear - Coffee Roastery,Pasadena,5 reviews; spacious:2 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJTy0uNADDwoARD2XVOMHXgjE,NOSTALGIC CAFE,Pasadena,5 reviews; study:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ18NTIWTDwoARf2uiM8Nxyu8,Ideology Coffee,Pasadena,5 reviews; quiet:3 fast:1 study:2 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJJ_8MUADDwoAR8HmYJ38Qj3s,Mammoth Coffee Roasting Co.,Pasadena,5 reviews; fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJqXCt9zjDwoARfkYSOD3iN9Q,Cordova Cafe & Bottleshop,Pasadena,5 reviews; loud:1 dogs:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJW80nt0LDwoAR2sQXZMWfAbY,Starbucks Coffee Company,Pasadena,5 reviews; quiet:1 loud:1 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ83ERTU7DwoARpJZmBb2jij4,Savvvys,Pasadena,5 reviews; quiet:1 loud:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJR49dPcbDwoARvOw8Ld-DrUE,Old Town Caffe,Pasadena,5 reviews; loud:1 fast:2 slow:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJcXkFgqzDwoARtX1o3B1rvZA,"Majano's Coffee,",Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJZXPPt1LDwoARS112stbPJJQ,Jameson Brown Coffee Roasters,Pasadena,5 reviews; slow:1 spacious:1 study:2 parking:4,,,,,,,,,,,,,,,,,,,,,,,
+ChIJJcXfCT_DwoARrJlfNfhzgyM,Starbucks Coffee Company,Pasadena,5 reviews; fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJzWzv5grDwoARaQVR6LdNhEE,Boba ChaCha - Cafe Pasadena,Pasadena,5 reviews; quiet:1 fast:3 slow:1 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJiScHGbXDwoARynljuoXe_jo,Unicorn Coffee,Pasadena,5 reviews; fast:1 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJK1mCSHDDwoARp8waesJoWZE,Amara Cafe & Restaurant,Pasadena,5 reviews; quiet:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJVY16-MXdwoARLI1DGVP5HsQ,Artisanal Goods by CAR,Pasadena,5 reviews; loud:1 slow:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJm4e5Q8rDwoARCrxRgEgqxd0,Delight Pastry,Pasadena,5 reviews; dogs:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJhzUyPwDDwoAR-n_ua6LPUcY,HaiCha at Dream Mode Cafe,Pasadena,5 reviews; quiet:1 loud:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJS2MqK7PDwoARpKQd51brNu0,danbi coffee,Pasadena,5 reviews; fast:2 spacious:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJt6I7ytvDwoAReq0Qg4DoHbo,Cafe De Leche PCC,Pasadena,5 reviews; study:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJD28SH5rDwoARBSPIs-GMe2U,lovebrewla,Pasadena,0 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ552xGFHDwoARxN_Lc3tQKwA,Tea Spots,Pasadena,5 reviews; slow:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJs7Ia3HHDwoARqTa7df-zueU,"Home Brewed Bar - Coffee, Tea, Boba",Pasadena,5 reviews; quiet:1 study:2 dogs:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJvUWRuH3DwoARQCEJXemfZ7Y,OH LA LA,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJp3s6TavcwoARXQmRNc0Mrg4,Mr Goods Donuts,Pasadena,5 reviews; loud:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJRde568zDwoARFDyr5-2pTXQ,Bubble Puff & Tea Cafe,Pasadena,5 reviews; fast:1 spacious:1 study:5 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJv8JqZADDwoARNVFouGK-hp4,Neighbors & Friends Cafe,Pasadena,5 reviews; spacious:1 parking:3,,,,,,,,,,,,,,,,,,,,,,,
+ChIJd4YSfBTDwoAR3AfQKnbcc7A,Winchell's Donut House,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJicX4hl7DwoARz0ib2px4K78,Dunkin',Pasadena,5 reviews; study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJTftLOvrDwoARe5lC0Wwy7x4,Better Get Breakfast,Pasadena,5 reviews; small:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJpZdvEkPDwoARVa2TL2ZjbQo,Starbucks Coffee Company,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJCa1ryv_DwoARFU25MgnRAQs,Mehfil Co. Pasadena,Pasadena,5 reviews; spacious:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJz5aHSgDDwoAREladk83ZRFk,Delizie Romane,Pasadena,5 reviews; study:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJse8C0KrDwoAR0XR7XK9d57A,Nana's Green Tea,Pasadena,5 reviews; loud:1 fast:1 slow:1 spacious:2 parking:4,,,,,,,,,,,,,,,,,,,,,,,
+ChIJH_9DUpjDwoARL0MI8XKO3Wk,Tutto Bene Cafe & Bakery,Pasadena,0 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJO1NXvVnDwoARPFh1cMORjyo,Ginger Corner Market,Pasadena,5 reviews; quiet:1 spacious:1 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ8_Vih9jDwoAR65elgpFh55w,Jittery Bat,Pasadena,0 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJk0xYgpTDwoARXtMMiq4VugI,Miopane,Pasadena,5 reviews; loud:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJq3KQpXHDwoARzuwGvtlSTXk,Mi Piace,Pasadena,5 reviews; loud:2 slow:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJI4gp3vnDwoARE4zLtU8ENcg,Gelati gelato,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJn3ZnrlbDwoARE-8EF8jn2VI,Randy's Donuts,Pasadena,5 reviews; parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJNft0rKVK4BQRyMUcF92jRIM,Tea Rose Garden,Pasadena,5 reviews; quiet:2 loud:2 fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ8alqjXHDwoARcxEYnjlvS1U,Chado Tea Room,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJMc2PhVvDwoARbxcIMG-_rLA,Madeline Garden Bistro & Venue,Pasadena,5 reviews; quiet:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJR75T-nDDwoARWlMmdCL2EkQ,Jin Tea Shop,Pasadena,5 reviews; fast:1 small:2 parking:3,,,,,,,,,,,,,,,,,,,,,,,
+ChIJFc1rkR_DwoARVMWgDzesuaQ,L'moon Creamery - Pasadena,Pasadena,5 reviews; fast:3 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJUZO4kcDDwoARQydha9AooNI,ALittle Tea - Pasadena,Pasadena,5 reviews; fast:4 slow:1 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJw1tX-e_DwoARV425__8Jxkk,LT9 Teas . Desserts . Foods - Old Town Pasadena,Pasadena,5 reviews; slow:1 small:1 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJnd8drBjDwoARoIluPaLBA6M,Jam Jam Tea & Moments - Pasadena,Pasadena,5 reviews; loud:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ8QCkEgvDwoARnqQJ7t2QAZ0,HOJI Tea Community,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJe5HsUajcwoARJAuB3n94yhA,Rosebud Coffee,Pasadena,5 reviews; quiet:1 slow:1 spacious:1 study:4 parking:4,,,,,,,,,,,,,,,,,,,,,,,
+ChIJBxRZvfjbwoAR2zeNCVVjts8,The Coffee Bean & Tea Leaf,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJLUsAa3rbwoAR4kZlcSUUdXw,Starbucks Coffee Company,Pasadena,5 reviews; fast:1 small:2 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJvzz7Q37bwoARawM9UGIdOKo,Corner Bakery Cafe,Pasadena,5 reviews; quiet:1 fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJN5KBGADbwoARd2_3pvM8yVY,Mandarin 2,Pasadena,5 reviews; fast:1 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJsTXnSnnbwoARTmsVKvJMpoA,Dots Cafe,Pasadena,5 reviews; quiet:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ39pvkX3bwoARjiS6Z5Aulvo,Starbucks Coffee Company,Pasadena,5 reviews; quiet:1 fast:2 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJwXlVnILcwoARqBYjcnddUMI,Starbucks Coffee Company,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJDekBSKHcwoARikHheANDkeE,Starbucks Coffee Company,Pasadena,5 reviews; study:1 dogs:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJj-hCZ6jcwoARxpqHGZ_MIx8,Starbucks Coffee Company,Pasadena,5 reviews; parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJkSwol2HbwoARS7EYT-7aIso,Starbucks Coffee Company,Pasadena,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJt_JysoLcwoARHE-BWRsSTZw,Panera Bread,Pasadena,5 reviews; fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJdUnVKhXdwoARiF5QP8gE85w,Erva Brew Co. Yerba Mate Iced Teas,Pasadena,5 reviews; quiet:1 study:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJQatA3X3bwoARdm8NuKlJmyE,WFM Coffee & Juice Bar,Pasadena,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJadmKW33bwoARzBTICL_wBcY,Peet's Coffee,Pasadena,5 reviews; slow:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJrWXl16XcwoARM5Shp46LDaU,B.C's Donuts,Pasadena,5 reviews; loud:1 fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJc_IpJYbcwoAR5s8gdrXhywQ,Sierra Donuts,Pasadena,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJmzQhq2LbwoARUpj82sxgZGA,Poster's Donuts,Pasadena,5 reviews; fast:1 slow:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ8SYulH3bwoARy945UwuKN5g,Einstein Bros. Bagels,Pasadena,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJkVskpKHcwoARbDeganCKh2g,McDonald's,Pasadena,5 reviews; quiet:2 loud:1 fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJQ6NQar_bwoAR7BaS69Z5gG8,G R W N P N S ESPRESSO,Pasadena,1 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJZ-uxqaDcwoAR4Eo7utjZAws,7-Eleven,Pasadena,5 reviews; parking:1 dogs:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJZw_jT-_DwoARarKNW47agXg,Stumptown Coffee Roasters,Pasadena,5 reviews; quiet:1 fast:1 small:1 spacious:1 parking:3,,,,,,,,,,,,,,,,,,,,,,,
+ChIJldXwvOrDwoARWtcI6ujqTFE,Highlight Coffee - Pasadena,Pasadena,5 reviews; quiet:1 fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ72Dx2pvDwoAR4-PwCZiOYEc,Yin Yang Tea,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJgyXnqbfDwoARwtlZQ0hoWKo,Acai Bar,Pasadena,5 reviews; fast:1 small:1 study:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJc7U_MjPDwoARbKlkBDauD3A,Starbucks Coffee Company,Pasadena,5 reviews; fast:1 study:1 parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJjXjnUQjdwoAROH-yQV-SQaQ,Bevel Coffee,Pasadena,5 reviews; fast:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ_98tGTPDwoAR5IjBoMw5L2M,Sarkis Pastry,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJcdvGCADDwoARzky4HgoZau0,La Chula Cafe,Pasadena,5 reviews; study:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJFYlnOzDDwoAR0wGkvxyG7RQ,Lavender & Honey® Espresso Bar,Pasadena,5 reviews; quiet:1 loud:1 fast:1 slow:1 study:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJLyHvyDTDwoARETVCQ8IT3s4,Old Sasoon Bakery,Pasadena,5 reviews; fast:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJo_ZE3SLDwoARsTAHJhQTGvs,Gladstone Donut House,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJb5H-WcXDwoARjRQCszC2qPw,Millie's Cafe,Pasadena,5 reviews; loud:1 parking:4,,,,,,,,,,,,,,,,,,,,,,,
+ChIJPQJkGwDDwoARIIo6Vvgq9sM,dym - book & boba shop,Pasadena,5 reviews; parking:2,,,,,,,,,,,,,,,,,,,,,,,
+ChIJX4-APeXDwoARKd8XGVnTAiM,Pasadena Roots,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ_wpOQCPDwoAR1UxLjF2dGnU,Seed Bakery,Pasadena,5 reviews; small:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ4zryyzHDwoAR4YLst3sWu4g,Pronto Donuts,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJj6YFfQTbwoARH9kLdLUjXHU,Callisto Tea House,Pasadena,5 reviews; quiet:1 parking:1,,,,,,,,,,,,,,,,,,,,,,,
+ChIJB-Eda8bcwoARpksnqmkfC1o,Carmela Ice Cream,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,
+ChIJ24umRMbcwoARy96NBEVDjec,7-Eleven,Pasadena,5 reviews; ,,,,,,,,,,,,,,,,,,,,,,,

@@ -1,0 +1,28 @@
+column,values,meaning
+shop_id,Google place_id,unique key
+name,text,
+brand,slug,same value = same business across locations; use to avoid 2 locations of one brand in a list
+brand_count,int,how many rows in this file share the brand
+neighborhood,Eagle Rock | Highland Park | Pasadena | Glassell Park,
+comps_scope,phase1_er_hp | phase2_pas_gp,phase1 = comps catalog; phase2 = expansion
+category,specialty_coffee | coffee_shop | cafe_restaurant | bakery | donut | boba_tea | other | unknown,"coffee_shop = coffee-first but not specialty (big chains, campus, stands)"
+include_in_recommender,yes | fallback | no,"yes = coffee shops; fallback = food/bakery/boba/campus/low-data; no = closed, excluded chains, not coffee, unverifiable"
+status,active | verify | closed,verify = hours/address/data needs a check (see flags)
+research_source,yelp | google_only | not_found | not_researched | skipped,where the qualitative fields came from
+flags,pipe tokens,"campus, cart_or_stand, inside_other_business, drive_thru_only, reservation_only, preorder_only, not_coffee, not_on_yelp, low_data, wifi_verify, hours_check, address_check, trust_flag, reliability_concern, excluded_chain, not_researched, closed, new_listing, admission_required"
+"price_level, offering, wifi, power_outlets, outdoor_seating, pet_friendly, parking_types, hours",Google structured fields,gap-filled from Yelp when blank (see yelp_filled_fields)
+noise_level,low | medium | high | unknown,"Yelp noise tag first, then review wording"
+service_speed,fast | medium | slow | unknown,medium = mixed reports
+seating_capacity,none | low | medium | high | unknown,
+vibe_tags,pipe tokens,"cozy, study_friendly, social, trendy, classy, casual, minimalist, artsy, bright, spacious, small, outdoor_patio, dog_friendly, family_friendly, community, plants, grab_and_go, brunch, live_music, bar_evening, games"
+owner_tags,pipe tokens,"women_owned, latinx_owned, asian_owned, black_owned, veteran_owned, family_owned, lgbtq_owned, nonprofit (from Yelp business attributes)"
+milk_alternatives,pipe tokens (empty = not known),"oat, almond, soy, coconut, macadamia, alt_unspecified"
+dietary_options,pipe tokens (empty = not known),"vegan, vegetarian, gluten_free, dairy_free, keto, paleo, pescatarian, sugar_free"
+serves_tea,yes | no | unknown,
+specialty_coffee,yes | no | unknown,derived from category
+roasts_in_house,yes | brand | no | unknown,brand = company roasts its own beans but not at this location
+"drink_specialties, variety, seating_types, review_hints, notes",free text,kept for display and review; not model features
+"missing_count, missing_list",int / pipe list,recomputed; counts blank or unknown across 16 feature columns
+yelp_filled_fields,pipe list,Google columns that were blank and filled from Yelp (provenance)
+scraped_on,YYYY-MM,when the Yelp/Google research was done
+*_text columns,free text,"original wording before normalization, kept for traceability"

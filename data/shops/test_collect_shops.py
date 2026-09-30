@@ -142,6 +142,82 @@ def main():
     assert shops["A"]["menu"]["specialty_coffee"] is True and shops["A"]["meta"]["site_visited_on"] == "2026-09-20"
     assert shops["B"]["neighborhood"] == "Mt. Washington"
     print("merge checks passed")
+
+    # Third-party enrichment layer: site visit > third party > Google, and a
+    # third-party value must NEVER be recorded as a site visit.
+    (out / "yelp_enrichment.json").write_text(json.dumps({
+        "source": "yelp_fusion_places_api", "confidence": "medium",
+        "records": {
+            "A": {"fields": {
+                # A already has noise_level 4 from the hand annotation above
+                "atmosphere.noise_level": {"value": 1, "note": "Yelp NoiseLevel=quiet"},
+                # and outdoor_seating from Google
+                "amenities.outdoor_seating": {"value": False, "note": "Yelp says no"},
+            }},
+            "B": {"fields": {
+                "amenities.wifi": {"value": True, "note": "Yelp WiFi=free"},
+            }},
+        },
+    }))
+    c.cmd_merge(m)
+    shops = {s["shop_id"]: s for s in json.load(open(out / "shops.json"))}
+    assert shops["A"]["atmosphere"]["noise_level"] == 2, "hand annotation must beat Yelp"
+    assert shops["A"]["provenance"]["atmosphere.noise_level"]["source"] == "site_visit"
+    assert shops["A"]["amenities"]["outdoor_seating"] is True, "Google must beat Yelp"
+    assert shops["B"]["amenities"]["wifi"] is True, "Yelp should fill an unknown"
+    prov = shops["B"]["provenance"]["amenities.wifi"]
+    assert prov["source"] == "third_party_api" and prov["confidence"] == "medium", prov
+    (out / "yelp_enrichment.json").unlink()
+    print("enrichment precedence: site visit > third party > Google, provenance honest")
+
+    # A desk-research row must record its real source and must NOT stamp a
+    # visit date, as though someone had gone there.
+    rows = list(csv.DictReader(open(ann)))
+    fields = list(rows[0].keys())
+    for r in rows:
+        if r["place_id"] == "F":
+            r.update(source="crowdsourced_app", price_level="2", visited_on="")
+    write_rows(ann, fields, rows)
+    c.cmd_merge(m)
+    shops = {s["shop_id"]: s for s in json.load(open(out / "shops.json"))}
+    assert shops["F"]["provenance"]["menu.price_level"] == {"source": "crowdsourced_app",
+                                                           "confidence": "medium"}
+    assert not shops["F"]["meta"].get("site_visited_on"), "desk research stamped a visit date"
+    print("desk research: honest source, no fake visit date")
+
+    # excluded.csv removes a shop from the catalog entirely, even though its
+    # annotation row is still sitting in annotations.csv.
+    original = c.EXCLUDED_PATH
+    c.EXCLUDED_PATH = out / "excluded_test.csv"
+    c.EXCLUDED_PATH.write_text("place_id,name,reason\nB,TEST Cafe B,out of scope\n")
+    try:
+        c.cmd_merge(m)
+        ids = {s["shop_id"] for s in json.load(open(out / "shops.json"))}
+        assert "B" not in ids and {"A", "F"} <= ids, ids
+    finally:
+        c.EXCLUDED_PATH.unlink()
+        c.EXCLUDED_PATH = original
+    print("excluded.csv drops a shop from the catalog")
+
+    # Desk research (medium) must not overwrite a Google API fact (high). A site
+    # visit may — that tie goes to the person who was standing there.
+    rows = list(csv.DictReader(open(ann)))
+    for r in rows:
+        if r["place_id"] == "A":
+            r.update(source="crowdsourced_app", outdoor_seating="no")
+    write_rows(ann, fields, rows)
+    c.cmd_merge(m)
+    shops = {s["shop_id"]: s for s in json.load(open(out / "shops.json"))}
+    assert shops["A"]["amenities"]["outdoor_seating"] is True, "desk research overwrote Google"
+    assert shops["A"]["provenance"]["amenities.outdoor_seating"]["source"] == "google_places"
+    for r in rows:
+        if r["place_id"] == "A":
+            r.update(source="site_visit")
+    write_rows(ann, fields, rows)
+    c.cmd_merge(m)
+    shops = {s["shop_id"]: s for s in json.load(open(out / "shops.json"))}
+    assert shops["A"]["amenities"]["outdoor_seating"] is False, "a site visit should beat Google"
+    print("precedence by confidence: desk research < Google <= site visit")
     try:
         import jsonschema
         if hasattr(jsonschema, "Draft202012Validator"):
