@@ -50,3 +50,30 @@ The generator refuses to run if any numeric block lacks a `source` or if a weigh
 - `out/mock_users.json`: the profiles (meta block + one user per line)
 - `out/mock_users_summary.md`: marginal distributions and stated-vs-true disagreement
 - `out/mock_users_onboarding.csv`: onboarding answers only, for a quick look in Numbers
+
+## Simulation and offline evaluation
+
+`simulate.py` turns these users into visit histories against the real catalog
+(`data/shops/clean/shops_model_er_hp.csv`). Each user's true utility for each shop
+comes from `hidden_taste` only, using a formula written separately from the app's
+content scorer. Visits are sampled from that utility for 8 weeks; the relevant set is
+the user's top 5 unvisited shops. Output: `out/sim/eval_seed<N>.json` (git-ignored,
+regenerate any time; same seed = identical file).
+
+```
+cd data/mock_users
+python3 simulate.py --seeds 1 2 3 4 5
+python3 test_simulate.py
+cd ../../server
+npm run eval:sim
+```
+
+`npm run eval:sim` runs `server/scripts/sim-eval.ts`: random, popular, the live app's
+blend, explore, CosRA and TECosRA (derived trust, λ = 0.25 / 0.5 / 1), with three
+experiments (overall, cold start at 0/1/3/5/10 visits, by archetype). Results:
+`out/results/sim_report.md` and `out/results/sim_results.json`. All numbers are a
+simulation / sensitivity analysis.
+
+Assumptions to vary in sensitivity analysis: 8 weeks of history, top-5 relevant set,
+choice temperature 0.15 + 0.35 × exploration propensity, trust = 10 most similar users
+(half onboarding agreement, half shared visits).

@@ -11,7 +11,8 @@
     "migrate": "node-pg-migrate -m src/db/migrations up",
     "seed": "tsx src/seeds/run.ts",
     "test": "vitest run",
-    "metrics": "tsx scripts/metrics.ts"
+    "metrics": "tsx scripts/metrics.ts",
+    "eval:sim": "tsx scripts/sim-eval.ts"
   },
   "dependencies": {
     "argon2": "^0.41.1",

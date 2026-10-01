@@ -34,6 +34,12 @@ export interface EvalUser {
   history: string[];
   /** Optional explicit relevant set (simulation ground truth). Omit for leave-last-out. */
   relevant?: string[];
+  /**
+   * Default true. False = the user's training history still feeds the global
+   * interaction log (so collaborative methods see it), but the user is not
+   * scored. Used to evaluate a cold-start group inside an established population.
+   */
+  scored?: boolean;
 }
 
 export interface EvalDataset {
@@ -138,6 +144,7 @@ export function evaluate(dataset: EvalDataset, strategies: readonly Strategy[], 
     const perUser: { bucket: string; row: Omit<MetricRow, "users"> }[] = [];
     const lists: string[][] = [];
     for (const { user, train, relevant } of splits) {
+      if (user.scored === false) continue;
       const seen = new Set(train);
       const ranked = strategy
         .recommend({
