@@ -1,0 +1,282 @@
+{
+  "config_version": "1.0",
+  "_readme": "Every distribution used by generate_users.py lives here. Every block that holds numbers carries a 'source'. A source containing the word 'assumption' is NOT backed by data and should be varied in a sensitivity analysis. 'PRD-En' codes refer to evidence_key below (Caffe PRD: initial survey of 12 Oxy students + 11 interviews). With n=12, the PRD supports WHICH factors matter and in WHICH direction; almost no magnitudes are evidence-based.",
+
+  "evidence_key": {
+    "PRD-E1": "Proximity to campus is a top decision factor.",
+    "PRD-E2": "Parking is a top decision factor.",
+    "PRD-E3": "Interior aesthetics / visuals drive discovery.",
+    "PRD-E4": "Iced drinks dominate.",
+    "PRD-E5": "Late closing hours matter.",
+    "PRD-E6": "A single bad recommendation significantly damages trust.",
+    "PRD-E7": "Wifi and charging ports are major factors for students who study.",
+    "PRD-E8": "Users want to filter by use case (quiet study, casual meeting, social hangout).",
+    "PRD-E9": "A meaningful subset do not drink coffee and want tea.",
+    "PRD-E10": "On-campus options are underused (shop-side fact; not encoded in user profiles)."
+  },
+
+  "geography": {
+    "source": "brief: neighborhoods in scope, search rectangles [low_lat, low_lng, high_lat, high_lng] and Oxy campus anchor from the project brief / shop schema neighborhood enum",
+    "campus_anchor": { "lat": 34.1278, "lng": -118.2117 },
+    "rectangles": {
+      "Eagle Rock":    [34.105, -118.245, 34.160, -118.170],
+      "Highland Park": [34.085, -118.235, 34.135, -118.165],
+      "Glassell Park": [34.103, -118.258, 34.138, -118.215],
+      "Pasadena":      [34.115, -118.200, 34.200, -118.065]
+    }
+  },
+
+  "segments": {
+    "source": "assumption - vary in sensitivity analysis (direction from PRD: Oxy students are the primary users, so they are the majority)",
+    "weights": { "oxy_student": 0.70, "local_resident": 0.30 }
+  },
+
+  "segment_params": {
+    "oxy_student": {
+      "neighborhood": {
+        "source": "assumption - vary in sensitivity analysis (direction: most students live on/near campus in Eagle Rock)",
+        "weights": { "Eagle Rock": 0.80, "Highland Park": 0.12, "Glassell Park": 0.05, "Pasadena": 0.03 }
+      },
+      "near_campus": {
+        "source": "assumption - vary in sensitivity analysis: share of Eagle Rock students living on/next to campus, and spread (deg) around the campus anchor",
+        "share_of_eagle_rock": 0.75,
+        "sd_deg": 0.006
+      },
+      "transport": {
+        "source": "assumption - vary in sensitivity analysis",
+        "weights": { "walk": 0.55, "drive": 0.20, "bike": 0.10, "transit": 0.15 }
+      },
+      "archetypes": {
+        "source": "assumption - vary in sensitivity analysis (which archetypes exist: PRD-E7, E8, E9; proportions are not measured)",
+        "weights": { "studier": 0.28, "social": 0.20, "quick_grab_commuter": 0.12, "specialty_enthusiast": 0.08, "tea_matcha_drinker": 0.12, "budget_student": 0.20, "local_car_dog": 0.00 }
+      },
+      "dog_owner": { "source": "assumption - vary in sensitivity analysis", "p": 0.03 }
+    },
+    "local_resident": {
+      "neighborhood": {
+        "source": "assumption - vary in sensitivity analysis",
+        "weights": { "Eagle Rock": 0.30, "Highland Park": 0.30, "Glassell Park": 0.15, "Pasadena": 0.25 }
+      },
+      "transport": {
+        "source": "assumption - vary in sensitivity analysis",
+        "weights": { "walk": 0.15, "drive": 0.65, "bike": 0.10, "transit": 0.10 }
+      },
+      "archetypes": {
+        "source": "assumption - vary in sensitivity analysis",
+        "weights": { "studier": 0.10, "social": 0.15, "quick_grab_commuter": 0.25, "specialty_enthusiast": 0.20, "tea_matcha_drinker": 0.10, "budget_student": 0.00, "local_car_dog": 0.20 }
+      },
+      "dog_owner": { "source": "assumption - vary in sensitivity analysis", "p": 0.15 }
+    }
+  },
+
+  "archetypes": {
+    "studier": {
+      "source": "PRD-E7, PRD-E8 (studying use case, wifi/outlets, quiet study); all magnitudes assumption - vary in sensitivity analysis",
+      "occasion_alpha": { "focus_work": 8, "social": 1.5, "quick_grab": 1.5 },
+      "true_brew_weights": { "espresso": 0.15, "pour_over_filter": 0.10, "milk_based": 0.40, "matcha_tea": 0.15, "cold_brew": 0.20 },
+      "price_weights": { "$": 0.35, "$$": 0.55, "$$$": 0.10 },
+      "taste_overrides": { "wifi_importance": 0.85, "outlets_importance": 0.85, "noise_ideal": 1.8, "noise_weight": 0.7, "seating_weight": 0.8, "late_hours_importance": 0.7, "speed_weight": 0.3 },
+      "vibe_overrides": { "quiet_study": 0.9, "cozy": 0.6, "social_lively": 0.15 },
+      "visits_per_week_mean": 3.5,
+      "exploration_beta": [2.5, 4]
+    },
+    "social": {
+      "source": "PRD-E8 (casual meeting / social hangout use case), PRD-E3 (aesthetics); magnitudes assumption - vary in sensitivity analysis",
+      "occasion_alpha": { "focus_work": 1.5, "social": 7, "quick_grab": 1.5 },
+      "true_brew_weights": { "espresso": 0.10, "pour_over_filter": 0.10, "milk_based": 0.40, "matcha_tea": 0.20, "cold_brew": 0.20 },
+      "price_weights": { "$": 0.30, "$$": 0.55, "$$$": 0.15 },
+      "taste_overrides": { "noise_ideal": 3.4, "noise_weight": 0.4, "seating_weight": 0.7, "outdoor_seating_importance": 0.6, "late_hours_importance": 0.6, "wifi_importance": 0.25, "outlets_importance": 0.2 },
+      "vibe_overrides": { "social_lively": 0.85, "casual_meeting": 0.8, "aesthetic": 0.75, "community_hub": 0.6, "quiet_study": 0.15 },
+      "visits_per_week_mean": 2.0,
+      "exploration_beta": [4, 3]
+    },
+    "quick_grab_commuter": {
+      "source": "PRD-E1, PRD-E2 (proximity, parking); magnitudes assumption - vary in sensitivity analysis",
+      "occasion_alpha": { "focus_work": 1, "social": 1, "quick_grab": 8 },
+      "true_brew_weights": { "espresso": 0.25, "pour_over_filter": 0.05, "milk_based": 0.35, "matcha_tea": 0.05, "cold_brew": 0.30 },
+      "price_weights": { "$": 0.45, "$$": 0.45, "$$$": 0.10 },
+      "taste_overrides": { "speed_weight": 0.9, "parking_weight": 0.6, "seating_weight": 0.2, "wifi_importance": 0.15, "outlets_importance": 0.1, "noise_weight": 0.15, "distance_sensitivity": 0.85 },
+      "vibe_overrides": { "quick_grab": 0.9, "cozy": 0.2 },
+      "visits_per_week_mean": 4.5,
+      "exploration_beta": [1.5, 5]
+    },
+    "specialty_enthusiast": {
+      "source": "assumption - vary in sensitivity analysis (not in PRD evidence; included so the catalog's specialty_coffee / pour_over attributes have users who care)",
+      "occasion_alpha": { "focus_work": 2.5, "social": 3, "quick_grab": 2 },
+      "true_brew_weights": { "espresso": 0.35, "pour_over_filter": 0.45, "milk_based": 0.10, "matcha_tea": 0.00, "cold_brew": 0.10 },
+      "price_weights": { "$": 0.10, "$$": 0.50, "$$$": 0.40 },
+      "taste_overrides": { "specialty_coffee_importance": 0.95, "rating_sensitivity": 0.75, "distance_sensitivity": 0.35, "price_sensitivity": 0.25 },
+      "vibe_overrides": { "aesthetic": 0.6, "community_hub": 0.5 },
+      "visits_per_week_mean": 3.0,
+      "exploration_beta": [5, 2.5]
+    },
+    "tea_matcha_drinker": {
+      "source": "PRD-E9 (meaningful subset do not drink coffee, want tea); magnitudes assumption - vary in sensitivity analysis",
+      "occasion_alpha": { "focus_work": 3, "social": 4, "quick_grab": 2 },
+      "true_brew_weights": { "espresso": 0.00, "pour_over_filter": 0.00, "milk_based": 0.10, "matcha_tea": 0.90, "cold_brew": 0.00 },
+      "price_weights": { "$": 0.30, "$$": 0.55, "$$$": 0.15 },
+      "taste_overrides": { "specialty_coffee_importance": 0.15 },
+      "vibe_overrides": { "aesthetic": 0.7, "cozy": 0.65 },
+      "visits_per_week_mean": 2.0,
+      "exploration_beta": [3, 3]
+    },
+    "budget_student": {
+      "source": "assumption - vary in sensitivity analysis (price sensitivity of students is plausible but not measured in the PRD)",
+      "occasion_alpha": { "focus_work": 4, "social": 3, "quick_grab": 3 },
+      "true_brew_weights": { "espresso": 0.20, "pour_over_filter": 0.05, "milk_based": 0.35, "matcha_tea": 0.15, "cold_brew": 0.25 },
+      "price_weights": { "$": 0.75, "$$": 0.25, "$$$": 0.00 },
+      "taste_overrides": { "price_sensitivity": 0.9, "distance_sensitivity": 0.75, "wifi_importance": 0.6, "outlets_importance": 0.55 },
+      "vibe_overrides": {},
+      "visits_per_week_mean": 1.5,
+      "exploration_beta": [2, 4]
+    },
+    "local_car_dog": {
+      "source": "PRD-E2 (parking); dog ownership and outdoor preference are assumption - vary in sensitivity analysis",
+      "transport_override": "drive",
+      "dog_owner_p": 1.0,
+      "occasion_alpha": { "focus_work": 2, "social": 5, "quick_grab": 3 },
+      "true_brew_weights": { "espresso": 0.25, "pour_over_filter": 0.20, "milk_based": 0.30, "matcha_tea": 0.10, "cold_brew": 0.15 },
+      "price_weights": { "$": 0.20, "$$": 0.55, "$$$": 0.25 },
+      "taste_overrides": { "parking_weight": 0.85, "outdoor_seating_importance": 0.85, "noise_ideal": 3.0 },
+      "vibe_overrides": { "casual_meeting": 0.6, "community_hub": 0.65, "cozy": 0.5 },
+      "visits_per_week_mean": 2.5,
+      "exploration_beta": [3, 4]
+    }
+  },
+
+  "taste_defaults": {
+    "source": "per-parameter sources in 'sources'; spread 'sd' (and 'noise_ideal_sd') is assumption - vary in sensitivity analysis",
+    "sd": 0.12,
+    "noise_ideal_sd": 0.6,
+    "means": {
+      "noise_ideal": 2.8,
+      "noise_weight": 0.4,
+      "seating_weight": 0.5,
+      "speed_weight": 0.4,
+      "parking_weight": 0.35,
+      "wifi_importance": 0.4,
+      "outlets_importance": 0.35,
+      "outdoor_seating_importance": 0.35,
+      "pet_friendly_importance": 0.1,
+      "specialty_coffee_importance": 0.4,
+      "late_hours_importance": 0.5,
+      "price_sensitivity": 0.5,
+      "distance_sensitivity": 0.7,
+      "rating_sensitivity": 0.5
+    },
+    "vibe_means": {
+      "quiet_study": 0.35,
+      "casual_meeting": 0.45,
+      "social_lively": 0.35,
+      "quick_grab": 0.35,
+      "aesthetic": 0.6,
+      "cozy": 0.5,
+      "community_hub": 0.35
+    },
+    "sources": {
+      "noise_ideal": "assumption - vary in sensitivity analysis (1-5 scale from shop schema atmosphere.noise_level)",
+      "noise_weight": "assumption - vary in sensitivity analysis",
+      "seating_weight": "assumption - vary in sensitivity analysis",
+      "speed_weight": "assumption - vary in sensitivity analysis",
+      "parking_weight": "assumption - vary in sensitivity analysis; direction PRD-E2 (raised for drivers via correlations)",
+      "wifi_importance": "assumption - vary in sensitivity analysis; direction PRD-E7 (raised for focus_work via correlations)",
+      "outlets_importance": "assumption - vary in sensitivity analysis; direction PRD-E7",
+      "outdoor_seating_importance": "assumption - vary in sensitivity analysis",
+      "pet_friendly_importance": "assumption - vary in sensitivity analysis (replaced by dog-owner rule in correlations)",
+      "specialty_coffee_importance": "assumption - vary in sensitivity analysis",
+      "late_hours_importance": "assumption - vary in sensitivity analysis; direction PRD-E5 (late closing hours matter)",
+      "price_sensitivity": "assumption - vary in sensitivity analysis",
+      "distance_sensitivity": "assumption - vary in sensitivity analysis; direction PRD-E1 (proximity is a top factor, so the default is high)",
+      "rating_sensitivity": "assumption - vary in sensitivity analysis",
+      "quiet_study": "assumption - vary in sensitivity analysis; tag is a use case users asked to filter by (PRD-E8)",
+      "casual_meeting": "assumption - vary in sensitivity analysis; PRD-E8",
+      "social_lively": "assumption - vary in sensitivity analysis; PRD-E8",
+      "quick_grab": "assumption - vary in sensitivity analysis",
+      "aesthetic": "assumption - vary in sensitivity analysis; direction PRD-E3 (aesthetics drive discovery, so the default is above 0.5)",
+      "cozy": "assumption - vary in sensitivity analysis",
+      "community_hub": "assumption - vary in sensitivity analysis"
+    }
+  },
+
+  "correlations": {
+    "source": "assumption - vary in sensitivity analysis (coefficients); directions: focus_work->wifi/outlets PRD-E7, driver->parking PRD-E2, quick_grab->speed & small radius, dog owner->pet_friendly",
+    "focus_to_wifi_outlets_coef": 0.6,
+    "quick_to_speed_coef": 0.6,
+    "parking_shift_by_transport": { "walk": -0.2, "bike": -0.15, "transit": -0.1, "drive": 0.35 },
+    "pet_importance_if_dog": 0.85,
+    "pet_importance_if_no_dog": 0.1
+  },
+
+  "drink_affinity": {
+    "source": "assumption - vary in sensitivity analysis: affinity ranges (0-1) for the shop schema's drink_specialties. The true brew's specialties get 'primary'; everything else 'background'.",
+    "background": [0.05, 0.45],
+    "primary": [0.70, 1.00],
+    "iced_if_iced": [0.60, 1.00],
+    "iced_if_hot": [0.00, 0.40]
+  },
+
+  "temperature": {
+    "source": "assumption - vary in sensitivity analysis (exact share); direction PRD-E4 (iced drinks dominate)",
+    "p_iced": 0.70
+  },
+
+  "distance": {
+    "source": "assumption - vary in sensitivity analysis: triangular(min, mode, max) comfortable travel distance in miles by transport mode; capped at the app default (15 mi, server/src/db/migrations)",
+    "by_transport": {
+      "walk":    { "min": 0.5, "mode": 1.0, "max": 2.0 },
+      "bike":    { "min": 1.0, "mode": 2.5, "max": 5.0 },
+      "transit": { "min": 2.0, "mode": 4.0, "max": 8.0 },
+      "drive":   { "min": 3.0, "mode": 7.0, "max": 15.0 }
+    },
+    "quick_grab_multiplier": 0.7,
+    "app_default_mi": 15.0
+  },
+
+  "dietary": {
+    "source": "assumption - vary in sensitivity analysis: independent probability of each true dietary need",
+    "p": { "oat": 0.25, "almond": 0.06, "soy": 0.03, "decaf": 0.06 }
+  },
+
+  "drink_order": {
+    "source": "assumption - vary in sensitivity analysis: true drink-order fields (coffee_strength, syrup, milk, roast)",
+    "strength_mean_by_brew": { "espresso": 3.2, "pour_over_filter": 2.5, "milk_based": 1.8, "matcha_tea": 0.8, "cold_brew": 3.0 },
+    "strength_sd": 0.8,
+    "p_oat_by_choice": 0.15,
+    "syrup_threshold": 0.6,
+    "syrup_weights_if_sweet": { "vanilla": 0.40, "caramel": 0.30, "lavender": 0.30 },
+    "p_no_syrup_otherwise": 0.85,
+    "specialty_threshold": 0.6,
+    "roast_weights_if_specialty": { "light": 0.50, "medium": 0.40, "medium_dark": 0.10, "dark": 0.00 },
+    "roast_weights_otherwise": { "light": 0.10, "medium": 0.45, "medium_dark": 0.30, "dark": 0.15 }
+  },
+
+  "reporting_noise": {
+    "source": "assumption - vary in sensitivity analysis: how noisily onboarding answers report the hidden truth",
+    "brew_pref_misreport": 0.15,
+    "primary_use_misreport": 0.10,
+    "price_misreport": 0.15,
+    "wifi_high_threshold": 0.6,
+    "wifi_says_yes_if_high": 0.88,
+    "wifi_says_yes_if_low": 0.08,
+    "temp_misreport": 0.08,
+    "strength_shift_p": 0.25,
+    "distance_left_at_default_p": 0.15,
+    "distance_report_sd_frac": 0.2,
+    "dietary_omit_p": 0.05
+  },
+
+  "behavior": {
+    "visits_per_week": { "source": "assumption - vary in sensitivity analysis: Gamma with the archetype mean and this shape (CV = 1/sqrt(shape)), clipped", "shape": 4, "min": 0.25, "max": 14 },
+    "acceptance_threshold": { "source": "assumption - vary in sensitivity analysis: uniform on normalized true utility in [0,1]", "low": 0.45, "high": 0.70 },
+    "feedback_propensity": { "source": "assumption - vary in sensitivity analysis: Beta(a, b), mean 0.25", "a": 2, "b": 6 },
+    "idiosyncratic_noise_sd": { "source": "assumption - vary in sensitivity analysis: uniform per-user sd of taste noise added to utility later", "low": 0.05, "high": 0.20 }
+  },
+
+  "trust": {
+    "initial_trust": { "source": "assumption - vary in sensitivity analysis: Beta(a, b), mean ~0.56; resampled to sit at least min_gap_above_churn above churn_threshold", "a": 5, "b": 4, "min_gap_above_churn": 0.10 },
+    "kappa": { "source": "ASSUMPTION - vary in sensitivity analysis; replace with survey data. Direction (kappa > 1) supported by PRD-E6; magnitude unmeasured. Planned survey: per respondent, kappa_i = (bad-rec trust decrease, 1-5) / (good-rec trust increase, 1-5); refit median and sigma to those ratios.", "dist": "lognormal", "median": 2.0, "sigma": 0.35 },
+    "gain_rate": { "source": "assumption - vary in sensitivity analysis: trust increase after one good recommendation; loss after a bad one = kappa * gain_rate", "low": 0.03, "high": 0.08 },
+    "recovery_rate": { "source": "assumption - vary in sensitivity analysis: Beta(a, b), mean ~0.29; fraction of the post-error trust gap closed per subsequent good recommendation", "a": 2, "b": 5 },
+    "churn_threshold": { "source": "assumption - vary in sensitivity analysis: uniform; trust below this and the simulated user stops using the app", "low": 0.15, "high": 0.35 }
+  }
+}

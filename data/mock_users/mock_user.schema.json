@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "caffe/mock_user.schema.json",
+  "title": "CaffeMockUser",
+  "description": "One SYNTHETIC user profile for the Caffe simulation study (schema_version 1.0). Profiles only: no interactions, visits, ratings or user-shop pairs. 'onboarding' is what the app sees; 'hidden_taste' is the truth it never sees; 'behavior' and 'trust' parameterize the later interaction simulation.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "synthetic", "archetype", "segment", "home", "transport", "onboarding", "hidden_taste", "behavior", "trust"],
+
+  "$defs": {
+    "unit": { "type": "number", "minimum": 0, "maximum": 1 },
+    "brewPref": { "enum": ["espresso", "pour_over_filter", "milk_based", "matcha_tea", "cold_brew"] },
+    "primaryUse": { "enum": ["focus_work", "social", "quick_grab"] },
+    "priceTier": { "enum": ["$", "$$", "$$$"] },
+    "dietary": { "type": "array", "uniqueItems": true, "items": { "enum": ["oat", "almond", "soy", "decaf"] } },
+    "coffeeStrength": { "type": "integer", "minimum": 0, "maximum": 4 },
+    "temp": { "enum": ["iced", "hot"] },
+    "syrup": { "enum": ["none", "vanilla", "caramel", "lavender"] },
+    "milk": { "enum": ["regular", "almond", "soy", "oat"] },
+    "roast": { "enum": ["light", "medium", "medium_dark", "dark"] },
+    "answers": {
+      "description": "Onboarding answers with camelCase keys matching UserPrefs in server/src/recommender/types.ts, plus the drink-pref columns from the drink-prefs migration.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["brewPref", "primaryUse", "priceTolerance", "maxDistanceMi", "dietary", "needsWifiOutlets", "coffeeStrength", "temp", "syrup", "milk", "roast"],
+      "properties": {
+        "brewPref": { "$ref": "#/$defs/brewPref" },
+        "primaryUse": { "$ref": "#/$defs/primaryUse" },
+        "priceTolerance": { "$ref": "#/$defs/priceTier" },
+        "maxDistanceMi": { "type": "number", "minimum": 0.5, "maximum": 15, "description": "App default 15; recommender hard-filters beyond it." },
+        "dietary": { "$ref": "#/$defs/dietary" },
+        "needsWifiOutlets": { "type": "boolean" },
+        "coffeeStrength": { "$ref": "#/$defs/coffeeStrength" },
+        "temp": { "$ref": "#/$defs/temp" },
+        "syrup": { "$ref": "#/$defs/syrup" },
+        "milk": { "$ref": "#/$defs/milk" },
+        "roast": { "$ref": "#/$defs/roast" }
+      }
+    },
+    "vibeMap": {
+      "type": "object", "additionalProperties": false,
+      "required": ["quiet_study", "casual_meeting", "social_lively", "quick_grab", "aesthetic", "cozy", "community_hub"],
+      "properties": {
+        "quiet_study": { "$ref": "#/$defs/unit" }, "casual_meeting": { "$ref": "#/$defs/unit" },
+        "social_lively": { "$ref": "#/$defs/unit" }, "quick_grab": { "$ref": "#/$defs/unit" },
+        "aesthetic": { "$ref": "#/$defs/unit" }, "cozy": { "$ref": "#/$defs/unit" },
+        "community_hub": { "$ref": "#/$defs/unit" }
+      }
+    },
+    "drinkMap": {
+      "type": "object", "additionalProperties": false,
+      "required": ["espresso", "pour_over", "cold_brew", "iced_drinks", "matcha", "tea", "seasonal_specialty", "flavored_lattes"],
+      "properties": {
+        "espresso": { "$ref": "#/$defs/unit" }, "pour_over": { "$ref": "#/$defs/unit" },
+        "cold_brew": { "$ref": "#/$defs/unit" }, "iced_drinks": { "$ref": "#/$defs/unit" },
+        "matcha": { "$ref": "#/$defs/unit" }, "tea": { "$ref": "#/$defs/unit" },
+        "seasonal_specialty": { "$ref": "#/$defs/unit" }, "flavored_lattes": { "$ref": "#/$defs/unit" }
+      }
+    }
+  },
+
+  "properties": {
+    "id": { "type": "string", "pattern": "^mu_[0-9]{3,}$" },
+    "synthetic": { "const": true },
+    "archetype": { "enum": ["studier", "social", "quick_grab_commuter", "specialty_enthusiast", "tea_matcha_drinker", "budget_student", "local_car_dog"] },
+    "segment": { "enum": ["oxy_student", "local_resident"] },
+    "home": {
+      "type": "object", "additionalProperties": false,
+      "required": ["lat", "lng", "neighborhood", "near_campus"],
+      "properties": {
+        "lat": { "type": "number", "minimum": 34.085, "maximum": 34.200 },
+        "lng": { "type": "number", "minimum": -118.258, "maximum": -118.065 },
+        "neighborhood": { "enum": ["Eagle Rock", "Highland Park", "Glassell Park", "Pasadena"], "description": "Label of the search rectangle the point was sampled from (rectangles overlap)." },
+        "near_campus": { "type": "boolean", "description": "Sampled around the Oxy campus anchor rather than uniformly in the rectangle." }
+      }
+    },
+    "transport": { "enum": ["walk", "drive", "bike", "transit"] },
+
+    "onboarding": { "$ref": "#/$defs/answers", "description": "STATED answers: a noisy report of hidden_taste. Feed straight into the TypeScript recommender." },
+
+    "hidden_taste": {
+      "description": "TRUE preferences, never shown to the recommender. Defined over the shop schema vocabulary (data/shops/caffe_shop_schema.json).",
+      "type": "object", "additionalProperties": false,
+      "required": ["true_answers", "occasion_mix", "has_dog", "noise_ideal", "comfortable_distance_mi", "max_price_level", "weights", "vibe_affinity", "drink_affinity", "brew_scores", "idiosyncratic_noise_sd"],
+      "properties": {
+        "true_answers": { "$ref": "#/$defs/answers", "description": "What a perfectly self-aware user would answer. Used only to measure stated-vs-true disagreement." },
+        "occasion_mix": {
+          "type": "object", "additionalProperties": false, "required": ["focus_work", "social", "quick_grab"],
+          "description": "Share of cafe occasions by use case (sums to ~1).",
+          "properties": { "focus_work": { "$ref": "#/$defs/unit" }, "social": { "$ref": "#/$defs/unit" }, "quick_grab": { "$ref": "#/$defs/unit" } }
+        },
+        "has_dog": { "type": "boolean" },
+        "noise_ideal": { "type": "number", "minimum": 1, "maximum": 5, "description": "Ideal atmosphere.noise_level on the shop schema's 1-5 scale." },
+        "comfortable_distance_mi": { "type": "number", "minimum": 0.25, "maximum": 15 },
+        "max_price_level": { "type": "integer", "minimum": 1, "maximum": 3, "description": "Highest menu.price_level (1-4 scale) they are happy to pay." },
+        "weights": {
+          "description": "Importance (0-1) of each shop attribute in this user's true utility.",
+          "type": "object",
+          "required": ["noise_weight", "seating_weight", "speed_weight", "parking_weight", "wifi_importance", "outlets_importance", "outdoor_seating_importance", "pet_friendly_importance", "specialty_coffee_importance", "late_hours_importance", "price_sensitivity", "distance_sensitivity", "rating_sensitivity"],
+          "propertyNames": { "enum": ["noise_weight", "seating_weight", "speed_weight", "parking_weight", "wifi_importance", "outlets_importance", "outdoor_seating_importance", "pet_friendly_importance", "specialty_coffee_importance", "late_hours_importance", "price_sensitivity", "distance_sensitivity", "rating_sensitivity"] },
+          "additionalProperties": { "$ref": "#/$defs/unit" }
+        },
+        "vibe_affinity": { "$ref": "#/$defs/vibeMap" },
+        "drink_affinity": { "$ref": "#/$defs/drinkMap" },
+        "brew_scores": {
+          "description": "Affinity per app brew_pref (max over its mapped drink_specialties). argmax = true brewPref.",
+          "type": "object", "additionalProperties": false,
+          "required": ["espresso", "pour_over_filter", "milk_based", "matcha_tea", "cold_brew"],
+          "properties": {
+            "espresso": { "$ref": "#/$defs/unit" }, "pour_over_filter": { "$ref": "#/$defs/unit" },
+            "milk_based": { "$ref": "#/$defs/unit" }, "matcha_tea": { "$ref": "#/$defs/unit" },
+            "cold_brew": { "$ref": "#/$defs/unit" }
+          }
+        },
+        "idiosyncratic_noise_sd": { "type": "number", "minimum": 0, "description": "Per-user sd of unexplained taste noise for the later utility model." }
+      }
+    },
+
+    "behavior": {
+      "description": "Parameters only; no interactions are generated here.",
+      "type": "object", "additionalProperties": false,
+      "required": ["visits_per_week", "exploration_propensity", "acceptance_threshold", "feedback_propensity"],
+      "properties": {
+        "visits_per_week": { "type": "number", "minimum": 0 },
+        "exploration_propensity": { "$ref": "#/$defs/unit" },
+        "acceptance_threshold": { "$ref": "#/$defs/unit", "description": "Minimum normalized true utility at which a recommendation counts as good / is accepted." },
+        "feedback_propensity": { "$ref": "#/$defs/unit", "description": "Probability of leaving a review/rating after a visit." }
+      }
+    },
+
+    "trust": {
+      "type": "object", "additionalProperties": false,
+      "required": ["initial_trust", "kappa", "gain_rate", "loss_rate", "recovery_rate", "churn_threshold", "kappa_is_assumption"],
+      "properties": {
+        "initial_trust": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1 },
+        "kappa": { "type": "number", "exclusiveMinimum": 0, "description": "Loss/gain ratio. >1 = a bad recommendation hurts more than a good one helps. ASSUMPTION until survey data." },
+        "gain_rate": { "type": "number", "exclusiveMinimum": 0 },
+        "loss_rate": { "type": "number", "exclusiveMinimum": 0, "description": "kappa * gain_rate (derived)." },
+        "recovery_rate": { "$ref": "#/$defs/unit", "description": "gamma: fraction of the post-error trust gap closed per subsequent good recommendation." },
+        "churn_threshold": { "$ref": "#/$defs/unit" },
+        "kappa_is_assumption": { "type": "boolean" }
+      }
+    }
+  }
+}
