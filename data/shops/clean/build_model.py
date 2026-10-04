@@ -83,6 +83,16 @@ for r in rows:
 model.sort(key=lambda x: (x['tier'] != 'core', x['neighborhood'], x['name'].lower()))
 verify.sort(key=lambda x: (x['tier'] != 'core', x['name'].lower(), x['field']))
 
+# Keep checks already entered by hand: a rebuild must never wipe your_check / corrected_value.
+prev = HERE / 'verify_er_hp.csv'
+if prev.exists():
+    with open(prev, encoding='utf-8-sig') as fh:
+        done = {(r['name'], r['field']): r for r in csv.DictReader(fh) if r.get('name')}
+    for row in verify:
+        old = done.get((row['name'], row['field']))
+        if old:
+            row['your_check'], row['corrected_value'] = old.get('your_check', ''), old.get('corrected_value', '')
+
 def write(name, rs):
     with open(HERE / name, 'w', encoding='utf-8', newline='') as f:
         w = csv.DictWriter(f, fieldnames=list(rs[0].keys())); w.writeheader(); w.writerows(rs)

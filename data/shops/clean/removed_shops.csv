@@ -1,0 +1,74 @@
+shop_id,name,neighborhood,category,include_in_recommender_before
+ChIJbaXblkjBwoARFH6dCRMUx_0,Starbucks,Glassell Park,coffee_shop,no
+ChIJQ7YAXVvBwoARpKItJyBEbvA,Pat & Lorraines Coffee Shop,Eagle Rock,cafe_restaurant,fallback
+ChIJ-cmbGTDBwoARtiz9SzEH5Qg,Yaro Roastroom,Glassell Park,unknown,no
+ChIJeWYRKDnBwoARdn9PDGVvEQQ,Little Ripper LA,Glassell Park,cafe_restaurant,fallback
+ChIJzZ-JqYLEwoAR2_ZtlPP-f98,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJjwlAinzDwoARna7_-Y2xpW8,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJy8Y9hqDEwoARXIY7G9VqiFE,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJKT5Vc1_DwoARUMOZwe5VdFo,Winchell's Donut House,Pasadena,donut,no
+ChIJhRhLHXzDwoARG2ILb6HBHaM,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJNa6rEH7DwoARs0i0ePz66ik,Rose Tree Cottage,Pasadena,other,no
+ChIJ_eZZvKbDwoARjhLchVUnxF4,Bean Sprouts,Pasadena,other,no
+ChIJv7DNMVDDwoARRlQOVv48P9g,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJCV56KAzDwoARxHl6h-E3ZhI,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJxX39Sm_DwoARTagfk3zJVio,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJg0TIG2_DwoARRZMFfIaKJD8,Europane Bakery,Pasadena,bakery,fallback
+ChIJW80nt0LDwoAR2sQXZMWfAbY,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJJcXfCT_DwoARrJlfNfhzgyM,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJVY16-MXdwoARLI1DGVP5HsQ,Artisanal Goods by CAR,Pasadena,bakery,fallback
+ChIJm4e5Q8rDwoARCrxRgEgqxd0,Delight Pastry,Pasadena,bakery,fallback
+ChIJp3s6TavcwoARXQmRNc0Mrg4,Mr Goods Donuts,Pasadena,donut,fallback
+ChIJd4YSfBTDwoAR3AfQKnbcc7A,Winchell's Donut House,Pasadena,donut,no
+ChIJicX4hl7DwoARz0ib2px4K78,Dunkin',Pasadena,donut,no
+ChIJTftLOvrDwoARe5lC0Wwy7x4,Better Get Breakfast,Pasadena,cafe_restaurant,fallback
+ChIJpZdvEkPDwoARVa2TL2ZjbQo,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJz5aHSgDDwoAREladk83ZRFk,Delizie Romane,Pasadena,bakery,fallback
+ChIJO1NXvVnDwoARPFh1cMORjyo,Ginger Corner Market,Pasadena,other,no
+ChIJ8_Vih9jDwoAR65elgpFh55w,Jittery Bat,Pasadena,unknown,no
+ChIJk0xYgpTDwoARXtMMiq4VugI,Miopane,Pasadena,bakery,fallback
+ChIJq3KQpXHDwoARzuwGvtlSTXk,Mi Piace,Pasadena,other,no
+ChIJI4gp3vnDwoARE4zLtU8ENcg,Gelati gelato,Pasadena,other,no
+ChIJn3ZnrlbDwoARE-8EF8jn2VI,Randy's Donuts,Pasadena,donut,fallback
+ChIJNft0rKVK4BQRyMUcF92jRIM,Tea Rose Garden,Pasadena,other,no
+ChIJ8alqjXHDwoARcxEYnjlvS1U,Chado Tea Room,Pasadena,other,no
+ChIJMc2PhVvDwoARbxcIMG-_rLA,Madeline Garden Bistro & Venue,Pasadena,other,no
+ChIJFc1rkR_DwoARVMWgDzesuaQ,L'moon Creamery - Pasadena,Pasadena,other,no
+ChIJLUsAa3rbwoAR4kZlcSUUdXw,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJ39pvkX3bwoARjiS6Z5Aulvo,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJwXlVnILcwoARqBYjcnddUMI,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJDekBSKHcwoARikHheANDkeE,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJj-hCZ6jcwoARxpqHGZ_MIx8,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJkSwol2HbwoARS7EYT-7aIso,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJt_JysoLcwoARHE-BWRsSTZw,Panera Bread,Pasadena,cafe_restaurant,no
+ChIJrWXl16XcwoARM5Shp46LDaU,B.C's Donuts,Pasadena,donut,fallback
+ChIJc_IpJYbcwoAR5s8gdrXhywQ,Sierra Donuts,Pasadena,donut,fallback
+ChIJmzQhq2LbwoARUpj82sxgZGA,Poster's Donuts,Pasadena,donut,fallback
+ChIJ8SYulH3bwoARy945UwuKN5g,Einstein Bros. Bagels,Pasadena,bakery,no
+ChIJkVskpKHcwoARbDeganCKh2g,McDonald's,Pasadena,other,no
+ChIJZ-uxqaDcwoAR4Eo7utjZAws,7-Eleven,Pasadena,other,no
+ChIJgyXnqbfDwoARwtlZQ0hoWKo,Acai Bar,Pasadena,other,no
+ChIJc7U_MjPDwoARbKlkBDauD3A,Starbucks Coffee Company,Pasadena,coffee_shop,no
+ChIJLyHvyDTDwoARETVCQ8IT3s4,Old Sasoon Bakery,Pasadena,bakery,fallback
+ChIJo_ZE3SLDwoARsTAHJhQTGvs,Gladstone Donut House,Pasadena,donut,fallback
+ChIJb5H-WcXDwoARjRQCszC2qPw,Millie's Cafe,Pasadena,cafe_restaurant,fallback
+ChIJPQJkGwDDwoARIIo6Vvgq9sM,dym - book & boba shop,Pasadena,boba_tea,fallback
+ChIJX4-APeXDwoARKd8XGVnTAiM,Pasadena Roots,Pasadena,unknown,no
+ChIJ_wpOQCPDwoAR1UxLjF2dGnU,Seed Bakery,Pasadena,bakery,fallback
+ChIJ4zryyzHDwoAR4YLst3sWu4g,Pronto Donuts,Pasadena,donut,fallback
+ChIJj6YFfQTbwoARH9kLdLUjXHU,Callisto Tea House,Pasadena,boba_tea,fallback
+ChIJB-Eda8bcwoARpksnqmkfC1o,Carmela Ice Cream,Pasadena,other,no
+ChIJ24umRMbcwoARy96NBEVDjec,7-Eleven,Pasadena,other,no
+ChIJV9oX_IHBwoAR9uAjhjusNPk,Fondry,Highland Park,bakery,fallback
+ChIJU_OwD2fBwoAR79JRa4br_rU,Armon's Restaurant and Coffee Shop,Eagle Rock,cafe_restaurant,fallback
+ChIJUbaDyv_DwoARj3KHcSPxJoI,"Donut Friend - Highland Park - Dessert, Ice Cream, Coffee & More",Highland Park,donut,fallback
+ChIJ218EahDEwoARHgPbSpQ3_XE,Antigua Bread,Highland Park,bakery,fallback
+ChIJowrYmMLFwoARfBaOlCGmRNk,Santa Canela,Highland Park,bakery,fallback
+ChIJj6zoLv7DwoARO48pfbTSkMY,Belle's Delicatessen & Bar,Highland Park,cafe_restaurant,fallback
+ChIJqR8DtxHEwoAR0P4kiuoG47A,Kitchen Mouse Cafe,Highland Park,cafe_restaurant,fallback
+ChIJ2YqMO2fBwoAROdv3yuv-ryA,Four Cafe,Eagle Rock,cafe_restaurant,fallback
+ChIJe8Wx9cPFwoAR7qHYYmpA0cY,Kitchen Mouse The Bakery,Highland Park,bakery,fallback
+ChIJc69ZuxzEwoAR8XGkdYU3qQA,La Tropicana Market,Highland Park,other,no
+ChIJxz2WkkvBwoARhLvUcJsZb7U,Teas With Bees,Eagle Rock,unknown,no
+ChIJ-VN7JeXFwoARh0qGYYsGgOc,C and H Bagels,Highland Park,bakery,fallback
+ChIJq6pqhRvEwoARDT0teP7aZA8,ExtraMile,Highland Park,other,no

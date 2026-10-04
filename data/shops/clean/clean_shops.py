@@ -268,6 +268,14 @@ for i, r in enumerate(rows):
     o['missing_count'] = len(miss); o['missing_list'] = '|'.join(miss)
     out.append(o)
 
+# Shops removed by hand from shops_clean_all.csv (listed in removed_shops.csv) stay removed on rebuild.
+from pathlib import Path
+_removed = Path(__file__).resolve().parent / 'removed_shops.csv'
+if _removed.exists():
+    with open(_removed, encoding='utf-8') as fh:
+        removed_ids = {r['shop_id'] for r in csv.DictReader(fh)}
+    out = [o for o in out if o['shop_id'] not in removed_ids]
+
 bc = Counter(o['brand'] for o in out)
 for o in out: o['brand_count'] = bc[o['brand']]
 
