@@ -40,6 +40,8 @@ CATALOGS = {name: HERE.parent / 'shops' / 'clean' / f'shops_model_{name}.csv' fo
 CATALOG = CATALOGS['all']
 OUT = HERE / 'out' / 'sim'
 
+PREF_KEYS = ('brewPref', 'primaryUse', 'priceTolerance', 'maxDistanceMi', 'dietary', 'needsWifiOutlets',
+             'noisePref', 'workNeed', 'transport', 'foodPref', 'sweetness', 'showVisited')
 WEEKS = 8            # length of simulated history - assumption, vary in sensitivity analysis
 RELEVANT_K = 5       # size of each user's ground-truth set
 T_MIN, T_SPAN = 0.15, 0.35   # choice temperature = T_MIN + T_SPAN * exploration_propensity (assumption: gives a median of ~8 distinct shops in 8 weeks)
@@ -123,6 +125,12 @@ VIBE_SIGNALS = {   # hidden vibe_affinity key -> shop evidence
     'community_hub': lambda v, s: 'community' in v,
 }
 
+FOOD_MATCH = {   # true foodPref -> shop offerings that satisfy it
+    'coffee_only': {'coffee_only', 'coffee_plus_pastries'},
+    'pastries': {'coffee_plus_pastries', 'coffee_plus_light_food'},
+    'meal': {'coffee_plus_full_menu', 'coffee_plus_light_food'},
+}
+
 def utility(user, shop, rng):
     """True utility of `shop` for `user` from hidden taste. Unknown shop facts count as neutral."""
     t, s, f = user['hidden_taste'], shop['raw'], shop['feat']
@@ -158,6 +166,10 @@ def utility(user, shop, rng):
     aff = t['vibe_affinity']
     total = sum(aff.values()) or 1.0
     u += sum(a for k, a in aff.items() if VIBE_SIGNALS[k](vt, s)) / total - 0.3
+    # food: does the menu match what they want to eat? ("any" = no preference)
+    food, offer = t['true_answers'].get('foodPref', 'any'), s['offering']
+    if food != 'any' and offer in FOOD_MATCH:
+        u += w.get('food_weight', 0) * (0.5 if offer in FOOD_MATCH[food] else -0.25)
     dt = tags(s['drink_tags'])
     best = max((t['drink_affinity'].get(k, 0) for k in dt), default=None)
     if best is not None:
@@ -193,8 +205,8 @@ def simulate(seed):
             'id': user['id'],
             'archetype': user['archetype'],
             'segment': user['segment'],
-            'prefs': {k: ob[k] for k in ('brewPref', 'primaryUse', 'priceTolerance',
-                                         'maxDistanceMi', 'dietary', 'needsWifiOutlets')},
+            # Everything onboarding v2 asks (keys match UserPrefs in server/src/recommender/types.ts).
+            'prefs': {k: ob[k] for k in PREF_KEYS if k in ob},
             'location': {'lat': user['home']['lat'], 'lng': user['home']['lng']},
             'history': history,
             'relevant': ranked[:RELEVANT_K],

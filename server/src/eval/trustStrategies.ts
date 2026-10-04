@@ -11,7 +11,8 @@
  *
  * Derived trust (decision D4: Caffe has no social graph). User i trusts the
  * TRUST_K users most similar to them, where similarity is
- *   0.5 · onboarding agreement (brew, use, price, wifi need: share that match)
+ *   0.5 · onboarding agreement (share of shared onboarding answers that match:
+ *         brew, use, price, wifi need, plus noise, food, sweetness, transport when given)
  * + 0.5 · Jaccard overlap of the shops they have visited in training.
  * The onboarding half is what lets a brand-new user (no visits) have trust edges.
  * This is behavioral similarity, not social trust, and is reported as such.
@@ -35,13 +36,19 @@ export interface TrustUser {
 
 const ZERO: Contributions = { content: 0, collab: 0, quality: 0, context: 0, distanceGate: 0 };
 
+/** Onboarding answers compared for trust; v2 answers count only when both users gave them. */
+const AGREEMENT_FIELDS = ["brewPref", "primaryUse", "priceTolerance", "needsWifiOutlets",
+  "noisePref", "foodPref", "sweetness", "transport"] as const;
+
 function prefAgreement(a: UserPrefs, b: UserPrefs): number {
   let same = 0;
-  if (a.brewPref === b.brewPref) same++;
-  if (a.primaryUse === b.primaryUse) same++;
-  if (a.priceTolerance === b.priceTolerance) same++;
-  if (a.needsWifiOutlets === b.needsWifiOutlets) same++;
-  return same / 4;
+  let asked = 0;
+  for (const f of AGREEMENT_FIELDS) {
+    if (a[f] === undefined || b[f] === undefined) continue;
+    asked++;
+    if (a[f] === b[f]) same++;
+  }
+  return asked === 0 ? 0 : same / asked;
 }
 
 function jaccard(a: ReadonlySet<string>, b: ReadonlySet<string>): number {

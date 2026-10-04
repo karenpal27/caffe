@@ -8,7 +8,7 @@ Each profile in `out/mock_users.json` has three layers:
 
 | Layer | Field | What it is | Who sees it |
 |---|---|---|---|
-| Stated | `onboarding` | The answers the user gives the app. It uses the app's exact enums and camelCase keys (`brewPref`, `primaryUse`, `priceTolerance`, `maxDistanceMi`, `dietary`, `needsWifiOutlets`, plus `coffeeStrength`, `temp`, `syrup`, `milk`, `roast`). | The recommender |
+| Stated | `onboarding` | The answers the user gives the app (onboarding v2, Oct 2026). It uses the app's exact enums and camelCase keys: `brewPref` (espresso, pour over, milk-based, matcha, tea, non-caffeinated), `primaryUse`, `priceTolerance`, `maxDistanceMi`, `dietary`, `needsWifiOutlets`, `noisePref`, `workNeed`, `transport`, `foodPref`, `sweetness`, `showVisited`. Roast, syrup, milk, hot/iced and strength are no longer asked. | The recommender |
 | Hidden | `hidden_taste` | What the user actually wants. It is written in the shop schema's vocabulary: noise level, seating, speed, parking, wifi/outlets, outdoor, pets, vibe tags, drink specialties, specialty coffee, late hours, and price, distance and rating sensitivity. | Only the simulator |
 | Behavior + trust | `behavior`, `trust` | Parameters for the later simulation: visits/week, exploration, acceptance threshold, feedback propensity, initial trust, **kappa** (loss/gain ratio), gain rate, recovery rate (gamma) and churn threshold. | Only the simulator |
 
@@ -77,3 +77,22 @@ simulation / sensitivity analysis.
 Assumptions to vary in sensitivity analysis: 8 weeks of history, top-5 relevant set,
 choice temperature 0.15 + 0.35 × exploration propensity, trust = 10 most similar users
 (half onboarding agreement, half shared visits).
+
+## Onboarding v2 (Oct 2026)
+
+The app's onboarding dropped roast, syrup, milk, hot/iced and strength, split matcha from tea,
+added non-caffeinated, and added noise, work needs, transport, food, sweetness and "only new
+places". The generator follows it:
+
+- Each user still draws a hidden favorite drink (`hidden_taste.hidden_favorite_drink`, the v1
+  options). The stated `brewPref` is the v2 option they like most, so cold-brew lovers state
+  their next favorite. A decaf need makes non-caffeinated drinks a favorite.
+- The new answers are read off the hidden taste (noise ideal and weight, wifi and outlet
+  importance, transport, flavored-latte affinity, exploration) and then reported with noise.
+  All thresholds and noise rates are in `persona_config.json` (`onboarding_v2`,
+  `reporting_noise`) and tagged as assumptions.
+- `food_weight` and the true `foodPref` feed the simulator's utility, so food answers can matter.
+
+`npm run eval:sim` also runs `plot_results.py`, which writes `out/results/sim_dashboard.html`
+(charts of the results; open it in a browser). It includes an ablation, "Live app, old
+questions", that scores the live app with only the v1 answers.

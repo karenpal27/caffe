@@ -57,11 +57,24 @@ interface SimFile {
 type Row = MetricRow & { coverage: number };
 const METRICS: (keyof Row)[] = ["ndcg", "precision", "recall", "hitRate", "coverage", "diversity", "avgDistanceMi"];
 
+/** Onboarding ablation: the live app scored with only the v1 questions (brew, use, price, distance, dietary, wifi). */
+const V1_KEYS = ["brewPref", "primaryUse", "priceTolerance", "maxDistanceMi", "dietary", "needsWifiOutlets"] as const;
+const v1Only = (p: UserPrefs): UserPrefs => {
+  const out = {} as UserPrefs;
+  for (const k of V1_KEYS) (out as unknown as Record<string, unknown>)[k] = p[k];
+  return out;
+};
+
 function strategiesFor(users: SimUser[], seed: number): Strategy[] {
   return [
     randomStrategy(seed),
     popularityStrategy,
     { ...STRATEGIES.baseline!, name: "baseline (live app)" },
+    {
+      name: "live app, v1 questions",
+      description: "Live app scored with only the v1 onboarding answers (ablation).",
+      recommend: (input) => STRATEGIES.baseline!.recommend({ ...input, prefs: v1Only(input.prefs) }),
+    },
     STRATEGIES.explore!,
     ...trustDiffusionStrategies(users, LAMBDAS),
   ];

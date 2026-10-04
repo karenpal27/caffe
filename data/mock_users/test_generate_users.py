@@ -115,22 +115,28 @@ class Structure(unittest.TestCase):
             self.assertEqual(schema_errors(u, schema, schema), [], u["id"])
 
     def test_onboarding_values_in_app_enums(self):
-        allowed = {"brewPref": g.BREW_PREFS, "primaryUse": g.PRIMARY_USES,
-                   "priceTolerance": g.PRICE_TIERS, "temp": g.TEMPS, "syrup": g.SYRUPS,
-                   "milk": g.MILKS, "roast": g.ROASTS}
+        allowed = {"brewPref": g.BREW_PREFS, "primaryUse": g.PRIMARY_USES, "priceTolerance": g.PRICE_TIERS,
+                   "noisePref": g.NOISE_PREFS, "workNeed": g.WORK_NEEDS, "transport": g.TRANSPORTS,
+                   "foodPref": g.FOOD_PREFS, "sweetness": g.SWEETNESS}
         for u in USERS_2000:
             o = u["onboarding"]
             self.assertEqual(set(o), set(g.ONBOARDING_FIELDS))
             for k, vals in allowed.items():
                 self.assertIn(o[k], vals, (u["id"], k))
             self.assertIsInstance(o["needsWifiOutlets"], bool)
-            self.assertIsInstance(o["coffeeStrength"], int)
-            self.assertTrue(0 <= o["coffeeStrength"] <= 4)
+            self.assertEqual(o["needsWifiOutlets"], o["workNeed"] != "none")
+            self.assertIsInstance(o["showVisited"], bool)
             self.assertIsInstance(o["maxDistanceMi"], float)
             self.assertTrue(0 < o["maxDistanceMi"] <= 15)
             # dietary: a valid subset, no duplicates
             self.assertTrue(set(o["dietary"]) <= set(g.DIETARY), u["id"])
             self.assertEqual(len(o["dietary"]), len(set(o["dietary"])))
+
+    def test_dropped_v1_questions_are_gone(self):
+        for u in USERS_200:
+            for gone in ("coffeeStrength", "temp", "syrup", "milk", "roast"):
+                self.assertNotIn(gone, u["onboarding"])
+                self.assertNotIn(gone, u["hidden_taste"]["true_answers"])
 
     def test_schema_enums_match_app_enums(self):
         with open(SCHEMA_PATH, encoding="utf-8") as f:
@@ -187,10 +193,40 @@ class Distributions(unittest.TestCase):
                 self.assertAlmostEqual(share(grp, lambda u: u["home"]["neighborhood"], hood), p,
                                        delta=self.TOL * 1.5, msg=(seg, hood))
 
-    def test_true_temp_share(self):
+    def test_iced_share(self):
+        # Iced vs hot is no longer asked, but it still shapes the hidden iced_drinks affinity.
         p = CFG["temperature"]["p_iced"]
-        got = share(USERS_2000, lambda u: u["hidden_taste"]["true_answers"]["temp"], "iced")
-        self.assertAlmostEqual(got, p, delta=self.TOL)
+        lo_iced = CFG["drink_affinity"]["iced_if_iced"][0]
+        got = sum(u["hidden_taste"]["drink_affinity"]["iced_drinks"] >= lo_iced for u in USERS_2000) / len(USERS_2000)
+        self.assertAlmostEqual(got, p, delta=self.TOL + 0.03)
+
+    def test_v2_noise_rates(self):
+        rn = CFG["reporting_noise"]
+        rate = lambda f: sum(u["onboarding"][f] != u["hidden_taste"]["true_answers"][f] for u in USERS_2000) / len(USERS_2000)
+        self.assertAlmostEqual(rate("noisePref"), rn["noise_pref_misreport"], delta=0.03)
+        self.assertAlmostEqual(rate("foodPref"), rn["food_pref_misreport"], delta=0.03)
+        self.assertAlmostEqual(rate("sweetness"), rn["sweetness_misreport"], delta=0.03)
+        self.assertAlmostEqual(rate("showVisited"), rn["show_visited_misreport"], delta=0.03)
+        self.assertTrue(all(u["onboarding"]["transport"] == u["transport"] for u in USERS_2000))
+
+    def test_cold_brew_lovers_state_a_v2_drink(self):
+        cb = [u for u in USERS_2000 if u["hidden_taste"]["hidden_favorite_drink"] == "cold_brew"]
+        self.assertTrue(cb)
+        for u in cb:
+            self.assertIn(u["onboarding"]["brewPref"], g.BREW_PREFS)
+
+    def test_decaf_need_favors_non_caffeinated(self):
+        decaf = [u for u in USERS_2000 if "decaf" in u["hidden_taste"]["true_answers"]["dietary"]]
+        rest = [u for u in USERS_2000 if "decaf" not in u["hidden_taste"]["true_answers"]["dietary"]]
+        share_nc = lambda grp: sum(u["hidden_taste"]["true_answers"]["brewPref"] == "non_caffeinated" for u in grp) / len(grp)
+        self.assertGreater(share_nc(decaf), 0.5)
+        self.assertLess(share_nc(rest), 0.02)  # only cold-brew lovers with no strong v2 favorite
+
+    def test_explorers_want_only_new_places(self):
+        thr = CFG["onboarding_v2"]["only_new_if_exploration_above"]
+        for u in USERS_2000:
+            self.assertEqual(u["hidden_taste"]["true_answers"]["showVisited"],
+                             u["behavior"]["exploration_propensity"] < thr)
 
     def test_brew_pref_noise_rate(self):
         target = CFG["reporting_noise"]["brew_pref_misreport"]

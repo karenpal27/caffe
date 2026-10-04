@@ -28,8 +28,7 @@ class SimulateTest(unittest.TestCase):
             self.assertTrue(set(u['history']) <= shop_ids)
             self.assertEqual(len(u['relevant']), sim.RELEVANT_K)
             self.assertFalse(set(u['relevant']) & set(u['history']), 'relevant must exclude history')
-            self.assertEqual(set(u['prefs']), {'brewPref', 'primaryUse', 'priceTolerance', 'maxDistanceMi',
-                                               'dietary', 'needsWifiOutlets'})
+            self.assertEqual(set(u['prefs']), set(sim.PREF_KEYS))
 
     def test_relevant_are_top_unseen_by_utility(self):
         for u in self.a['users']:

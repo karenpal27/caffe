@@ -42,20 +42,27 @@ import random
 import statistics
 from collections import Counter
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "2.0"
 
 # ---------------------------------------------------------------------------
 # Allowed values. Onboarding enums mirror the app exactly
 # (server/src/db/migrations user_preferences CHECK constraints).
 # ---------------------------------------------------------------------------
-BREW_PREFS = ("espresso", "pour_over_filter", "milk_based", "matcha_tea", "cold_brew")
+# Onboarding v2 (Oct 2026): matcha and tea are separate, non-caffeinated added,
+# cold brew dropped; roast, syrup, milk, hot/iced and strength are no longer asked.
+BREW_PREFS = ("espresso", "pour_over_filter", "milk_based", "matcha", "tea", "non_caffeinated")
 PRIMARY_USES = ("focus_work", "social", "quick_grab")
 PRICE_TIERS = ("$", "$$", "$$$")
 DIETARY = ("oat", "almond", "soy", "decaf")
-TEMPS = ("iced", "hot")
-SYRUPS = ("none", "vanilla", "caramel", "lavender")
-MILKS = ("regular", "almond", "soy", "oat")
-ROASTS = ("light", "medium", "medium_dark", "dark")
+NOISE_PREFS = ("quiet", "some_buzz", "lively", "any")
+WORK_NEEDS = ("none", "wifi", "wifi_outlets")
+FOOD_PREFS = ("coffee_only", "pastries", "meal", "any")
+SWEETNESS = ("not_sweet", "a_little", "sweet")
+
+# The hidden "favorite drink" an archetype draws (persona_config true_brew_weights).
+# It sets which drink specialties a person loves; the stated v2 brewPref is then
+# the v2 option they like most. Cold-brew lovers therefore state their next favorite.
+HIDDEN_BREWS = ("espresso", "pour_over_filter", "milk_based", "matcha_tea", "cold_brew")
 
 SEGMENTS = ("oxy_student", "local_resident")
 NEIGHBORHOODS = ("Eagle Rock", "Highland Park", "Glassell Park", "Pasadena")
@@ -65,13 +72,22 @@ TRANSPORTS = ("walk", "drive", "bike", "transit")
 VIBE_TAGS = ("quiet_study", "casual_meeting", "social_lively", "quick_grab",
              "aesthetic", "cozy", "community_hub")
 DRINK_SPECIALTIES = ("espresso", "pour_over", "cold_brew", "iced_drinks",
-                     "matcha", "tea", "seasonal_specialty", "flavored_lattes")
+                     "matcha", "tea", "seasonal_specialty", "flavored_lattes", "non_caffeinated")
 
-# Definitional bridge between the app's brew_pref enum and the shop schema's
+# Definitional bridge between the app's brew_pref enum (v2) and the shop schema's
 # drink_specialties. A user's "true" brew_pref is the brew whose specialties
 # they like most. iced_drinks is deliberately absent: an iced latte is still
-# milk_based; iced vs hot is captured by `temp`.
+# milk_based. cold_brew has no v2 option, so it never decides the stated answer.
 BREW_TO_SPECIALTIES = {
+    "espresso": ("espresso",),
+    "pour_over_filter": ("pour_over",),
+    "milk_based": ("flavored_lattes", "seasonal_specialty"),
+    "matcha": ("matcha",),
+    "tea": ("tea",),
+    "non_caffeinated": ("non_caffeinated",),
+}
+# Which specialties the hidden favorite drink makes a person love.
+HIDDEN_BREW_SPECIALTIES = {
     "espresso": ("espresso",),
     "pour_over_filter": ("pour_over",),
     "milk_based": ("flavored_lattes", "seasonal_specialty"),
@@ -161,8 +177,8 @@ def validate_config(cfg):
         if set(sp["neighborhood"]["weights"]) - set(NEIGHBORHOODS):
             raise ValueError("unknown neighborhood in %s" % seg)
     for name, arch in cfg["archetypes"].items():
-        if set(arch["true_brew_weights"]) != set(BREW_PREFS):
-            raise ValueError("%s.true_brew_weights must cover every brew_pref" % name)
+        if set(arch["true_brew_weights"]) != set(HIDDEN_BREWS):
+            raise ValueError("%s.true_brew_weights must cover every hidden brew" % name)
         if set(arch["price_weights"]) != set(PRICE_TIERS):
             raise ValueError("%s.price_weights must cover every price tier" % name)
 
@@ -265,20 +281,26 @@ def sample_hidden_taste(rng, cfg, arch, transport, has_dog):
     vibe_means.update(arch.get("vibe_overrides", {}))
     vibe = {t: r3(unit_gauss(rng, vibe_means[t], td["sd"])) for t in VIBE_TAGS}
 
-    # Drinks: pick the true brew, give its specialties a high affinity.
+    # Dietary needs come first: a decaf need makes non-caffeinated drinks a favorite.
+    dietary = [x for x in DIETARY if rng.random() < cfg["dietary"]["p"][x]]
+
+    # Drinks: pick the hidden favorite, give its specialties a high affinity.
     da = cfg["drink_affinity"]
-    true_brew = weighted_choice(rng, arch["true_brew_weights"])
+    hidden_brew = weighted_choice(rng, arch["true_brew_weights"])
     is_iced = rng.random() < cfg["temperature"]["p_iced"]
     drink = {}
     for s in DRINK_SPECIALTIES:
         if s == "iced_drinks":
             lo, hi = da["iced_if_iced"] if is_iced else da["iced_if_hot"]
-        elif s in BREW_TO_SPECIALTIES[true_brew]:
+        elif s == "non_caffeinated":
+            lo, hi = da["non_caffeinated_if_decaf"] if "decaf" in dietary else da["non_caffeinated_background"]
+        elif s in HIDDEN_BREW_SPECIALTIES[hidden_brew]:
             lo, hi = da["primary"]
         else:
             lo, hi = da["background"]
         drink[s] = r3(rng.uniform(lo, hi))
     brew_scores = {b: max(drink[s] for s in BREW_TO_SPECIALTIES[b]) for b in BREW_PREFS}
+    true_brew = max(BREW_PREFS, key=lambda b: (brew_scores[b], -BREW_PREFS.index(b)))
 
     # Price: the highest tier they'd happily pay, plus how much price matters.
     true_price = weighted_choice(rng, arch["price_weights"])
@@ -290,47 +312,50 @@ def sample_hidden_taste(rng, cfg, arch, transport, has_dog):
         comfortable *= cfg["distance"]["quick_grab_multiplier"]
     comfortable = r3(clamp(comfortable, 0.25, cfg["distance"]["app_default_mi"]))
 
-    # True drink order (maps onto the onboarding drink-pref fields).
-    dp = cfg["drink_order"]
-    dietary = [x for x in DIETARY if rng.random() < cfg["dietary"]["p"][x]]
-    alt_milks = [m for m in ("oat", "almond", "soy") if m in dietary]
-    if alt_milks:
-        milk = rng.choice(alt_milks)
-    else:
-        milk = "oat" if rng.random() < dp["p_oat_by_choice"] else "regular"
-    strength = int(round(clamp(rng.gauss(dp["strength_mean_by_brew"][true_brew], dp["strength_sd"]), 0, 4)))
-    if drink["flavored_lattes"] >= dp["syrup_threshold"] or rng.random() >= dp["p_no_syrup_otherwise"]:
-        syrup = weighted_choice(rng, dp["syrup_weights_if_sweet"])
-    else:
-        syrup = "none"
-    roast_w = (dp["roast_weights_if_specialty"]
-               if weights["specialty_coffee_importance"] >= dp["specialty_threshold"]
-               else dp["roast_weights_otherwise"])
-    roast = weighted_choice(rng, roast_w)
-
+    ob = cfg["onboarding_v2"]
     wifi_high = max(weights["wifi_importance"], weights["outlets_importance"]) \
         >= cfg["reporting_noise"]["wifi_high_threshold"]
+    work_need = ("none" if not wifi_high
+                 else "wifi_outlets" if weights["outlets_importance"] >= ob["outlets_high_threshold"] else "wifi")
+
+    # Noise: people who barely care say "don't mind"; the rest name their ideal level.
+    if weights["noise_weight"] < ob["noise_any_below_weight"]:
+        noise_pref = "any"
+    else:
+        quiet_max, buzz_max = ob["noise_ideal_cuts"]
+        noise_pref = "quiet" if noise_ideal <= quiet_max else "some_buzz" if noise_ideal <= buzz_max else "lively"
+
+    # Food: drawn by the person's main occasion (a social visit is more often a meal).
+    primary_use = max(occasion, key=occasion.get)
+    food_pref = weighted_choice(rng, ob["food_weights_by_occasion"][primary_use])
+
+    # Sweetness from how much they like flavored lattes.
+    a_little, sweet = ob["sweetness_cuts"]
+    fl = drink["flavored_lattes"]
+    sweetness = "sweet" if fl >= sweet else "a_little" if fl >= a_little else "not_sweet"
 
     # What a perfectly self-aware user would answer at onboarding. Kept so the
     # stated-vs-true disagreement is explicit and measurable.
     true_answers = {
         "brewPref": true_brew,
-        "primaryUse": max(occasion, key=occasion.get),
+        "primaryUse": primary_use,
         "priceTolerance": true_price,
         "maxDistanceMi": round_half_mile(comfortable),
         "dietary": dietary,
-        "needsWifiOutlets": wifi_high,
-        "coffeeStrength": strength,
-        "temp": "iced" if is_iced else "hot",
-        "syrup": syrup,
-        "milk": milk,
-        "roast": roast,
+        "needsWifiOutlets": work_need != "none",
+        "noisePref": noise_pref,
+        "workNeed": work_need,
+        "transport": transport,
+        "foodPref": food_pref,
+        "sweetness": sweetness,
+        # showVisited is filled in by make_user once exploration propensity is known.
     }
     idio_cfg = cfg["behavior"]["idiosyncratic_noise_sd"]
     return {
         "true_answers": true_answers,
         "occasion_mix": {k: r3(v) for k, v in occasion.items()},
         "has_dog": has_dog,
+        "hidden_favorite_drink": hidden_brew,
         "noise_ideal": noise_ideal,
         "comfortable_distance_mi": comfortable,
         "max_price_level": PRICE_TIERS.index(true_price) + 1,
@@ -365,10 +390,11 @@ def report_onboarding(rng, cfg, hidden):
         i = i + 1 if (up and i < 2) or i == 0 else i - 1
     price = PRICE_TIERS[i]
 
-    # wifi/outlets: mostly agrees with true importance, not always.
+    # wifi/outlets: mostly agrees with true importance, not always. A "yes" from
+    # someone who doesn't really need it is reported as plain wifi.
     u = rng.random()
     p_yes = rn["wifi_says_yes_if_high"] if t["needsWifiOutlets"] else rn["wifi_says_yes_if_low"]
-    needs_wifi = u < p_yes
+    work_need = (t["workNeed"] if t["workNeed"] != "none" else "wifi") if u < p_yes else "none"
 
     # distance: some users never touch the slider (app default 15 mi);
     # the rest report their comfortable radius with multiplicative error.
@@ -381,13 +407,32 @@ def report_onboarding(rng, cfg, hidden):
 
     dietary = [x for x in t["dietary"] if rng.random() >= rn["dietary_omit_p"]]
 
-    u = rng.random()
-    temp = t["temp"] if u >= rn["temp_misreport"] else ("hot" if t["temp"] == "iced" else "iced")
+    # noise: misreport -> an adjacent level; "don't mind" misreports as "some buzz".
+    u, up = rng.random(), rng.random() < 0.5
+    noise = t["noisePref"]
+    if u < rn["noise_pref_misreport"]:
+        levels = NOISE_PREFS[:3]
+        if noise == "any":
+            noise = "some_buzz"
+        else:
+            i = levels.index(noise)
+            noise = levels[i + 1 if (up and i < 2) or i == 0 else i - 1]
 
-    u, step = rng.random(), rng.choice((-1, 1))
-    strength = t["coffeeStrength"]
-    if u < rn["strength_shift_p"]:
-        strength = int(clamp(strength + step, 0, 4))
+    # food: misreport -> "doesn't matter" (or "just coffee" if they truly don't mind).
+    u = rng.random()
+    food = t["foodPref"]
+    if u < rn["food_pref_misreport"]:
+        food = "coffee_only" if food == "any" else "any"
+
+    # sweetness: misreport -> an adjacent level.
+    u, up = rng.random(), rng.random() < 0.5
+    i = SWEETNESS.index(t["sweetness"])
+    if u < rn["sweetness_misreport"]:
+        i = i + 1 if (up and i < 2) or i == 0 else i - 1
+    sweetness = SWEETNESS[i]
+
+    u = rng.random()
+    show_visited = t["showVisited"] if u >= rn["show_visited_misreport"] else not t["showVisited"]
 
     return {
         "brewPref": brew,
@@ -395,12 +440,14 @@ def report_onboarding(rng, cfg, hidden):
         "priceTolerance": price,
         "maxDistanceMi": float(max_mi),
         "dietary": dietary,
-        "needsWifiOutlets": needs_wifi,
-        "coffeeStrength": strength,
-        "temp": temp,
-        "syrup": t["syrup"],
-        "milk": t["milk"],
-        "roast": t["roast"],
+        "needsWifiOutlets": work_need != "none",
+        "noisePref": noise,
+        "workNeed": work_need,
+        # People know how they get around; transport is reported as-is.
+        "transport": t["transport"],
+        "foodPref": food,
+        "sweetness": sweetness,
+        "showVisited": show_visited,
     }
 
 
@@ -461,6 +508,10 @@ def make_user(index, seed, cfg):
     has_dog = rng.random() < arch.get("dog_owner_p", seg_cfg["dog_owner"]["p"])
 
     hidden = sample_hidden_taste(rng, cfg, arch, transport, has_dog)
+    behavior = sample_behavior(rng, cfg, arch)
+    # Truly exploratory people want only new places recommended.
+    hidden["true_answers"]["showVisited"] = (
+        behavior["exploration_propensity"] < cfg["onboarding_v2"]["only_new_if_exploration_above"])
     onboarding = report_onboarding(rng, cfg, hidden)
     return {
         "id": "mu_%03d" % (index + 1),
@@ -471,7 +522,7 @@ def make_user(index, seed, cfg):
         "transport": transport,
         "onboarding": onboarding,
         "hidden_taste": hidden,
-        "behavior": sample_behavior(rng, cfg, arch),
+        "behavior": behavior,
         "trust": sample_trust(rng, cfg),
     }
 
@@ -484,14 +535,16 @@ def generate(n, seed, cfg):
 # Outputs
 # ---------------------------------------------------------------------------
 ONBOARDING_FIELDS = ("brewPref", "primaryUse", "priceTolerance", "maxDistanceMi", "dietary",
-                     "needsWifiOutlets", "coffeeStrength", "temp", "syrup", "milk", "roast")
+                     "needsWifiOutlets", "noisePref", "workNeed", "transport", "foodPref", "sweetness",
+                     "showVisited")
 
 
 def disagreement_rates(users):
     """Share of users whose stated answer differs from their hidden truth."""
     n = len(users)
     rates = {}
-    for f in ("brewPref", "primaryUse", "priceTolerance", "needsWifiOutlets", "temp", "coffeeStrength", "dietary"):
+    for f in ("brewPref", "primaryUse", "priceTolerance", "needsWifiOutlets", "noisePref", "workNeed",
+              "foodPref", "sweetness", "showVisited", "dietary"):
         rates[f] = sum(u["onboarding"][f] != u["hidden_taste"]["true_answers"][f] for u in users) / n
     return rates
 
@@ -528,7 +581,12 @@ def summary_markdown(users, cfg, seed, config_hash):
     L += _table("primaryUse", Counter(o["primaryUse"] for o in ob), n, PRIMARY_USES)
     L += _table("priceTolerance", Counter(o["priceTolerance"] for o in ob), n, PRICE_TIERS)
     L += _table("needsWifiOutlets", Counter(str(o["needsWifiOutlets"]).lower() for o in ob), n, ("true", "false"))
-    L += _table("temp", Counter(o["temp"] for o in ob), n, TEMPS)
+    L += _table("noisePref", Counter(o["noisePref"] for o in ob), n, NOISE_PREFS)
+    L += _table("workNeed", Counter(o["workNeed"] for o in ob), n, WORK_NEEDS)
+    L += _table("transport", Counter(o["transport"] for o in ob), n, TRANSPORTS)
+    L += _table("foodPref", Counter(o["foodPref"] for o in ob), n, FOOD_PREFS)
+    L += _table("sweetness", Counter(o["sweetness"] for o in ob), n, SWEETNESS)
+    L += _table("showVisited", Counter(str(o["showVisited"]).lower() for o in ob), n, ("true", "false"))
     L += _quartiles("maxDistanceMi (stated)", [o["maxDistanceMi"] for o in ob])
     L += ["## Trust", ""]
     L += _quartiles("kappa (loss/gain ratio) -- ASSUMPTION, replace with survey data",
@@ -546,8 +604,11 @@ def summary_markdown(users, cfg, seed, config_hash):
           "| brewPref | %.2f | %.3f |" % (rn["brew_pref_misreport"], rates["brewPref"]),
           "| primaryUse | %.2f | %.3f |" % (rn["primary_use_misreport"], rates["primaryUse"]),
           "| priceTolerance | %.2f | %.3f |" % (rn["price_misreport"], rates["priceTolerance"]),
-          "| temp | %.2f | %.3f |" % (rn["temp_misreport"], rates["temp"]),
-          "| coffeeStrength | %.2f (+/-1 shift; clipped at 0/4) | %.3f |" % (rn["strength_shift_p"], rates["coffeeStrength"]),
+          "| noisePref | %.2f (adjacent level) | %.3f |" % (rn["noise_pref_misreport"], rates["noisePref"]),
+          "| foodPref | %.2f | %.3f |" % (rn["food_pref_misreport"], rates["foodPref"]),
+          "| sweetness | %.2f (adjacent level) | %.3f |" % (rn["sweetness_misreport"], rates["sweetness"]),
+          "| showVisited | %.2f | %.3f |" % (rn["show_visited_misreport"], rates["showVisited"]),
+          "| workNeed | - | %.3f |" % rates["workNeed"],
           "| dietary (any item omitted) | %.2f per item | %.3f |" % (rn["dietary_omit_p"], rates["dietary"]),
           "| needsWifiOutlets overall | - | %.3f |" % rates["needsWifiOutlets"],
           "| P(says wifi yes \\| truly high) | %.2f | %.3f |" % (rn["wifi_says_yes_if_high"], frac(high)),
@@ -556,8 +617,9 @@ def summary_markdown(users, cfg, seed, config_hash):
               rn["distance_left_at_default_p"],
               sum(o["maxDistanceMi"] == cfg["distance"]["app_default_mi"] for o in ob) / n),
           "",
-          "Onboarding never asks about noise, parking, speed of service, pets, outdoor seating, "
-          "late hours or vibe; those live only in hidden_taste.", ""]
+          "Onboarding v2 asks about noise, wifi/outlets, transport (parking), food and sweetness. "
+          "It never asks about speed of service, pets, outdoor seating, late hours or vibe; "
+          "those live only in hidden_taste.", ""]
     return "\n".join(L)
 
 
