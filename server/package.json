@@ -12,7 +12,9 @@
     "seed": "tsx src/seeds/loadCatalog.ts",
     "test": "vitest run",
     "metrics": "tsx scripts/metrics.ts",
+    "sim": "python3 ../data/mock_users/simulate.py && tsx scripts/sim-eval.ts && python3 ../data/mock_users/plot_results.py",
     "eval:sim": "tsx scripts/sim-eval.ts && python3 ../data/mock_users/plot_results.py",
+    "sim:charts": "python3 ../data/mock_users/plot_results.py --redraw",
     "seed:legacy": "tsx src/seeds/run.ts"
   },
   "dependencies": {

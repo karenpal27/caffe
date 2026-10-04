@@ -1,0 +1,35 @@
+{
+  // Terminal > Run Task... (or Cmd+Shift+P, "Tasks: Run Task") to use these.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Caffe: run simulation (saves a new results version)",
+      "type": "shell",
+      "command": "npm run sim -- --note \"${input:runNote}\"",
+      "options": { "cwd": "${workspaceFolder}/server" },
+      "problemMatcher": [],
+      "group": "test"
+    },
+    {
+      "label": "Caffe: redraw charts for all versions",
+      "type": "shell",
+      "command": "npm run sim:charts",
+      "options": { "cwd": "${workspaceFolder}/server" },
+      "problemMatcher": []
+    },
+    {
+      "label": "Caffe: open latest results dashboard",
+      "type": "shell",
+      "command": "open data/mock_users/out/results/latest/dashboard.html",
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "runNote",
+      "type": "promptString",
+      "description": "What did you change before this run? (saved with the version)",
+      "default": ""
+    }
+  ]
+}

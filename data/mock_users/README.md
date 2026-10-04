@@ -93,6 +93,34 @@ places". The generator follows it:
   `reporting_noise`) and tagged as assumptions.
 - `food_weight` and the true `foodPref` feed the simulator's utility, so food answers can matter.
 
-`npm run eval:sim` also runs `plot_results.py`, which writes `out/results/sim_dashboard.html`
-(charts of the results; open it in a browser). It includes an ablation, "Live app, old
-questions", that scores the live app with only the v1 answers.
+## Results versions and charts
+
+One command runs the whole pipeline and saves the results as a new numbered version:
+
+```
+cd server
+npm run sim -- --note "what you changed"
+```
+
+That runs `simulate.py` -> `sim-eval.ts` -> `plot_results.py`. (`npm run eval:sim` skips
+`simulate.py`; use it when only recommender code changed.) In VS Code you can also use
+Terminal > Run Task > "Caffe: run simulation", which asks for the note.
+
+Each run creates `out/results/runs/vNNN_<date>_<time>_<note>/` with:
+
+- `charts/` 16:9 PNGs for slides (2400 x 1350): `01_cold_start`, `02_overall_ndcg`,
+  `03_metrics`, `04_by_user_type`, and from the second version on `05_progress_by_version`
+- `dashboard.html` the same results as an interactive page
+- `run_info.json` version, date, note, git commit and any uncommitted code files
+- `sim_results.json`, `sim_report.md` the raw numbers (all strategies)
+
+`out/results/latest/` is always a copy of the newest version, and `out/results/history.csv`
+has one row per version. If the results are identical to the previous version, no new version
+is saved (`--force` overrides). `npm run sim:charts` redraws charts for every version.
+
+Charts show three models only: Hybrid (the live app: content-based + item-kNN collaborative
+filtering), CosRA, and TECosRA at the λ with the best cold-start curve. The other baselines
+(random, popular, explore, old-questions ablation) stay in `sim_results.json` and `sim_report.md`.
+
+The PNGs need matplotlib (`python3 -m pip install --user matplotlib`); without it the
+dashboard and history are still written.

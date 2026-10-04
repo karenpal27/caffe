@@ -1,0 +1,2 @@
+version,created,note,commit,uncommitted_code_files,tecosra_lambda,hybrid_ndcg,cosra_ndcg,tecosra_ndcg,hybrid_ndcg_new_user,cosra_ndcg_new_user,tecosra_ndcg_new_user,folder
+v001,2026-10-04T08:27,Baseline: onboarding v2 + 115-shop catalog,8daac40,5,0.5,0.4168,0.5104,0.5121,0.2143,0.1172,0.3087,v001_2026-10-04_0827_baseline-onboarding-v2-115-shop-catalog

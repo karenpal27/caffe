@@ -1,33 +1,65 @@
 #!/usr/bin/env python3
 """
-Turn the offline-evaluation results into charts you can open in a browser.
+Save every simulation run as a numbered version and draw its charts.
 
-Reads  out/results/sim_results.json   (written by `npm run eval:sim`)
-Writes out/results/sim_dashboard.html (self-contained: data, SVG charts and script inline)
+Only three models are charted: Hybrid (the live app: content-based + collaborative filtering),
+CosRA and TECosRA. All other baselines are still in sim_results.json and sim_report.md.
 
-Run:   python3 plot_results.py            then  open out/results/sim_dashboard.html
-       python3 plot_results.py --fragment  writes the page body only (for publishing as an artifact)
+Normally run for you by   cd server && npm run sim -- --note "what changed"
+which runs simulate.py -> sim-eval.ts -> this script. Each run creates
 
-Standard library only. SYNTHETIC USERS: every number is a simulation / sensitivity analysis.
+  out/results/runs/v003_2026-10-05_1412_what-changed/
+      charts/01_cold_start.png ... 05_progress_by_version.png   (16:9 PNGs for slides)
+      dashboard.html     (interactive version: open it in a browser)
+      run_info.json      (version, date, note, git commit, uncommitted code files)
+      sim_results.json, sim_report.md
+  out/results/latest/    a copy of the newest version
+  out/results/history.csv  one row per version (open in VS Code or Excel)
+
+Options
+  --note "text"   what you changed before this run (shown in history.csv and the dashboard)
+  --force         save a new version even if the results are identical to the previous one
+  --redraw        redraw charts + dashboards for every saved version (no new version)
+  --fragment PATH write the latest dashboard's page body only (for publishing as an artifact)
+
+Standard library for the dashboard; the PNG charts need matplotlib
+(python3 -m pip install --user matplotlib). SYNTHETIC USERS: every number is a simulation.
 """
-import argparse, html, json, math
-from datetime import date
+from __future__ import annotations
+
+import argparse, csv, hashlib, html, json, math, os, re, shutil, subprocess
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RESULTS = HERE / 'out' / 'results' / 'sim_results.json'
-OUT = HERE / 'out' / 'results' / 'sim_dashboard.html'
+REPO = HERE.parent.parent
+RESULTS_DIR = HERE / 'out' / 'results'
+RESULTS = RESULTS_DIR / 'sim_results.json'
+REPORT = RESULTS_DIR / 'sim_report.md'
+RUNS = RESULTS_DIR / 'runs'
+LATEST = RESULTS_DIR / 'latest'
+HISTORY = RESULTS_DIR / 'history.csv'
 
-LABEL = {'random': 'Random', 'popular': 'Popular', 'baseline (live app)': 'Live app', 'explore': 'Explore', 'cosra': 'CosRA',
-         'live app, v1 questions': 'Live app, old questions'}
+LABEL = {'random': 'Random', 'popular': 'Popular', 'baseline (live app)': 'Hybrid (live app)', 'explore': 'Explore',
+         'cosra': 'CosRA', 'live app, v1 questions': 'Hybrid, old questions'}
 ARCH = {'budget_student': 'Budget student', 'local_car_dog': 'Local, car + dog', 'quick_grab_commuter': 'Quick-grab commuter',
         'social': 'Social', 'specialty_enthusiast': 'Specialty fan', 'studier': 'Studier', 'tea_matcha_drinker': 'Tea / matcha'}
 SEQ = ['#cde2fb', '#b7d3f6', '#9ec5f4', '#86b6ef', '#6da7ec', '#5598e7', '#3987e5', '#2a78d6', '#256abf', '#1c5cab', '#184f95', '#104281']
+VAR = {'tecosra': '--s1', 'hybrid': '--s2', 'cosra': '--s3'}  # same hues as the PNG charts
 
 def label(name):
     if name.startswith('tecosra_λ='):
-        return f'TECosRA λ {name.split("=")[1]}'
+        return f'TECosRA (λ {name.split("=")[1]})'
     return LABEL.get(name, name)
+
+def pick_models(res):
+    """The three charted models as (key in results, id, display name). TECosRA uses the λ with the best cold-start curve."""
+    ov, cs = res['overall'], res['coldStart']
+    cuts = sorted(cs, key=int)
+    tec = [n for n in ov if n.startswith('tecosra')]
+    best = max(tec, key=lambda n: sum(cs[c][n]['ndcg']['mean'] for c in cuts))
+    return [('baseline (live app)', 'hybrid', label('baseline (live app)')), ('cosra', 'cosra', 'CosRA'), (best, 'tecosra', label(best))]
+
 
 esc = lambda s: html.escape(str(s), quote=True)
 f3 = lambda x: f'{x:.3f}'
@@ -89,8 +121,8 @@ def line_chart(xs, series, x_title, y_title, y_max, chart_id, x_labels=None, x_s
     return f'<div class="legend">{legend}</div>' + ''.join(out)
 
 def bar_chart(rows, chart_id):
-    """rows: [(name, mean, sd, highlight)] sorted best first; one hue, ±sd whisker."""
-    W, rowh, L, R, T = 720, 34, 150, 70, 8
+    """rows: [(name, mean, sd, css color var)] sorted best first; ±sd whisker."""
+    W, rowh, L, R, T = 720, 38, 170, 70, 8
     H = T + rowh * len(rows) + 30
     vmax = nice_max(max(m + s for _, m, s, _ in rows))
     pw = W - L - R
@@ -101,12 +133,12 @@ def bar_chart(rows, chart_id):
         t = i * step
         out.append(f'<line x1="{X(t):.1f}" x2="{X(t):.1f}" y1="{T}" y2="{T + rowh * len(rows)}" class="grid"/>')
         out.append(f'<text x="{X(t):.1f}" y="{H - 10}" class="tick" text-anchor="middle">{t:.2f}</text>')
-    for i, (name, m, s, hl) in enumerate(rows):
+    for i, (name, m, s, color) in enumerate(rows):
         y = T + i * rowh + 7
         h = rowh - 14
         w = max(X(m) - L, 0)
-        fill = 'var(--bar-hl)' if hl else 'var(--bar)'
-        out.append(f'<text x="{L - 10}" y="{y + h / 2 + 4:.1f}" class="cat{" strong" if hl else ""}" text-anchor="end">{esc(label(name))}</text>')
+        fill = f'var({color})'
+        out.append(f'<text x="{L - 10}" y="{y + h / 2 + 4:.1f}" class="cat" text-anchor="end">{esc(label(name))}</text>')
         out.append(f'<path d="M{L},{y} h{w - 4:.1f} a4,4 0 0 1 4,4 v{h - 8} a4,4 0 0 1 -4,4 h{-(w - 4):.1f} z" fill="{fill}"/>')
         out.append(f'<line x1="{X(m - s):.1f}" x2="{X(m + s):.1f}" y1="{y + h / 2:.1f}" y2="{y + h / 2:.1f}" class="whisker"/>')
         out.append(f'<text x="{X(m + s) + 8:.1f}" y="{y + h / 2 + 4:.1f}" class="val">{f3(m)}</text>')
@@ -207,120 +239,276 @@ document.addEventListener('pointermove',show);document.addEventListener('focusin
 document.addEventListener('pointerleave',function(){t.hidden=true});document.addEventListener('focusout',function(){t.hidden=true});})();
 """
 
-def build(res):
+
+# ---------------------------------------------------------------- dashboard page
+def build(res, info=None, history=()):
+    """info: this version's run_info; history: [(info, res, models)] oldest first, ending with this version."""
+    info = info or {}
     ov, cs, ba = res['overall'], res['coldStart'], res['byArchetype']
-    names = list(ov)
+    models = pick_models(res)
+    keys = [k for k, _, _ in models]
+    var = {k: VAR[sid] for k, sid, _ in models}
+    sid_of = {sid: k for k, sid, _ in models}
     nd = lambda d, n: (d[n]['ndcg']['mean'], d[n]['ndcg']['sd'])
     cuts = sorted(cs, key=int)
     xs = [int(c) for c in cuts]
-    tec = [n for n in names if n.startswith('tecosra')]
-    best_tec = max(tec, key=lambda n: sum(cs[c][n]['ndcg']['mean'] for c in cuts)) if tec else None
-    line_names = [('random', '--s0', True), ('popular', '--s3', False), ('live app, v1 questions', '--s5', False),
-                  ('baseline (live app)', '--s2', False), ('cosra', '--s4', False)] + ([(best_tec, '--s1', False)] if best_tec else [])
-    line_series = [(n, var, [nd(cs[c], n) for c in cuts], dashed) for n, var, dashed in line_names if n in ov]
+    line_series = [(k, var[k], [nd(cs[c], k) for c in cuts], False) for k in keys]
     y_max = nice_max(max(m + s for _, _, pts, _ in line_series for m, s in pts))
+    ranked = sorted(keys, key=lambda n: -ov[n]['ndcg']['mean'])
+    bars = [(n, *nd(ov, n), var[n]) for n in ranked]
 
-    ranked = sorted(names, key=lambda n: -ov[n]['ndcg']['mean'])
-    bars = [(n, *nd(ov, n), n == ranked[0]) for n in ranked]
-
-    lam = sorted([(0.0, 'cosra')] + [(float(n.split('=')[1]), n) for n in tec])
-    lam_series = [('New user (0 visits)', '--s1', [nd(cs[cuts[0]], n) for _, n in lam], False),
-                  ('Full history', '--s2', [nd(ov, n) for _, n in lam], False)]
-    lam_chart = line_chart([l for l, _ in lam], [(a, b, c, d) for a, b, c, d in lam_series], 'trust weight λ (λ 0 = CosRA)',
-                           'NDCG@10', nice_max(max(m + s for _, _, p, _ in lam_series for m, s in p)), 'lam',
-                           x_labels=[f'{l:g}' for l, _ in lam], x_scale='ordinal')
-
-    heat_names = [n for n, _, _ in line_names if n in ov][::-1]
-    archs = list(ba)
-
-    # tiles
-    n0 = {n: cs[cuts[0]][n]['ndcg']['mean'] for n in names}
-    top0 = max(n0, key=n0.get)
-    pop0 = n0.get('popular', 0)
-    live_full, pop_full = ov['baseline (live app)']['ndcg']['mean'], ov['popular']['ndcg']['mean']
+    n0 = {k: cs[cuts[0]][k]['ndcg']['mean'] for k in keys}
+    full = {k: ov[k]['ndcg']['mean'] for k in keys}
+    top0, topf = max(n0, key=n0.get), max(full, key=full.get)
+    tec, hyb = sid_of['tecosra'], sid_of['hybrid']
+    version = info.get('version', 'unsaved')
     tiles = [
-        ('Best for a brand-new user', label(top0), f'NDCG {f3(n0[top0])} at 0 visits vs Popular {f3(pop0)}'),
-        ('Best with full history', label(ranked[0]), f'NDCG {f3(ov[ranked[0]]["ndcg"]["mean"])} vs Random {f3(ov["random"]["ndcg"]["mean"])}'),
-        ('Live app vs Popular (full history)', f'{live_full - pop_full:+.3f}', 'NDCG difference; negative means Popular wins'),
-    ] + ([('New onboarding questions, new user', f"{n0['baseline (live app)'] - n0['live app, v1 questions']:+.3f}",
-           'Live app NDCG at 0 visits, v2 minus v1 questions')] if 'live app, v1 questions' in n0 else []) + [
+        ('Best for a brand-new user', label(top0), f'NDCG {f3(n0[top0])} at 0 visits'),
+        ('Best with full history', label(topf), f'NDCG {f3(full[topf])}'),
+        ('TECosRA vs Hybrid, new user', f'{n0[tec] - n0[hyb]:+.3f}', 'NDCG difference at 0 visits; positive = TECosRA ahead'),
     ]
+    if len(history) >= 2:
+        p_info, p_res, p_models = history[-2]
+        p_tec = next(k for k, s, _ in p_models if s == 'tecosra')
+        tiles.append((f'{version} vs {p_info["version"]}', f'{full[tec] - p_res["overall"][p_tec]["ndcg"]["mean"]:+.3f}',
+                      'Change in TECosRA NDCG, full history'))
+    else:
+        tiles.append(('Version', version, info.get('note') or 'first saved run'))
     tiles_html = ''.join(f'<div class="tile"><span class="k">{esc(k)}</span><span class="v">{esc(v)}</span><span class="s">{esc(s)}</span></div>' for k, v, s in tiles)
 
     M = [('ndcg', 'NDCG@10'), ('precision', 'Precision@10'), ('recall', 'Recall@10'), ('hitRate', 'Hit rate@10'),
          ('coverage', 'Coverage'), ('diversity', 'Diversity'), ('avgDistanceMi', 'Avg distance (mi)')]
-    ov_table = table(['Strategy'] + [h for _, h in M],
+    ov_table = table(['Model'] + [h for _, h in M],
                      [[label(n)] + [f"{ov[n][k]['mean']:.{2 if k == 'avgDistanceMi' else 3}f} ± {ov[n][k]['sd']:.{2 if k == 'avgDistanceMi' else 3}f}" for k, _ in M] for n in ranked])
-    cs_table = table(['Strategy'] + [f'n = {c}' for c in cuts], [[label(n)] + [f"{cs[c][n]['ndcg']['mean']:.3f} ± {cs[c][n]['ndcg']['sd']:.3f}" for c in cuts] for n in names])
+    cs_table = table(['Model'] + [f'n = {c}' for c in cuts], [[label(n)] + [f"{cs[c][n]['ndcg']['mean']:.3f} ± {cs[c][n]['ndcg']['sd']:.3f}" for c in cuts] for n in keys])
+
+    progress = ''
+    if len(history) >= 2:
+        vers = [h[0]['version'] for h in history]
+        def series(get):
+            out = []
+            for sid in ('hybrid', 'cosra', 'tecosra'):
+                pts = []
+                for _, r, ms in history:
+                    k = next(k for k, s, _ in ms if s == sid)
+                    d = get(r, k)
+                    pts.append((d['mean'], d['sd']))
+                out.append((sid_of[sid], VAR[sid], pts, False))
+            return out
+        s_full = series(lambda r, k: r['overall'][k]['ndcg'])
+        s_new = series(lambda r, k: r['coldStart'][min(r['coldStart'], key=int)][k]['ndcg'])
+        top = nice_max(max(m + s for ser in (s_full, s_new) for _, _, p, _ in ser for m, s in p))
+        rows = [[h[0]['version'], h[0].get('created', '')[:10], h[0].get('note', ''), h[0].get('commit', '')] for h in history]
+        progress = f"""
+<section class="fig" aria-labelledby="prog-t">
+  <h2 id="prog-t">Across versions</h2>
+  <p class="lede">NDCG@10 for every saved run. Full history first, then a brand-new user.</p>
+  {line_chart(list(range(len(vers))), s_full, 'version (full history)', 'NDCG@10', top, 'prog1', x_labels=vers, x_scale='ordinal')}
+  {line_chart(list(range(len(vers))), s_new, 'version (brand-new user)', 'NDCG@10', top, 'prog2', x_labels=vers, x_scale='ordinal')}
+  <details><summary>What changed in each version</summary>{table(['Version', 'Date', 'Note', 'Commit'], rows)}</details>
+</section>"""
 
     k = res.get('k', 10)
     seeds = len(res.get('seeds', []))
+    changed = info.get('uncommitted_files') or []
+    code_line = (f"Code: commit {info.get('commit', 'unknown')}" +
+                 (f" plus uncommitted changes in {len(changed)} file{'s' if len(changed) != 1 else ''}" if changed else ''))
+    note = f" · {esc(info['note'])}" if info.get('note') else ''
     return f"""<title>Caffe Offline Evaluation</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Public+Sans:wght@400;500;600;700&display=swap">
 <style>{CSS}</style>
 <div class="wrap">
 <header>
-  <span class="eyebrow">Caffe · offline evaluation</span>
-  <h1>How each recommender ranks shops for simulated users</h1>
-  <p class="meta">{esc(res.get('dataset', ''))}. Ranking quality is NDCG@{k}: 1.0 means the user's true favorite shops sit at the top of a 10-shop list. Bars and points are the mean of {seeds} simulation seeds; whiskers show ± 1 standard deviation.</p>
+  <span class="eyebrow">Caffe · offline evaluation · {esc(version)}{note}</span>
+  <h1>Hybrid vs CosRA vs TECosRA on simulated users</h1>
+  <p class="meta">{esc(res.get('dataset', ''))}. Ranking quality is NDCG@{k}: 1.0 means the user's true favorite shops sit at the top of a 10-shop list. Points and bars are the mean of {seeds} simulation seeds; whiskers show ± 1 standard deviation. Hybrid is the live app (content-based + collaborative filtering). {esc(code_line)}.</p>
   <span class="flag" role="note">⚠ Synthetic users: a simulation / sensitivity analysis, not evidence about real people</span>
 </header>
 <div class="tiles">{tiles_html}</div>
 
 <section class="fig" aria-labelledby="cold-t">
   <h2 id="cold-t">Cold start: ranking quality by how many visits a user has made</h2>
-  <p class="lede">New users join a population of established users. The headline claim is the left edge: what each method can do for someone with no history.</p>
+  <p class="lede">New users join a population of established users. The left edge is what each model can do for someone with no history.</p>
   {line_chart(xs, line_series, 'visits before scoring (n)', 'NDCG@10', y_max, 'cold')}
-  <details><summary>Show the numbers (all strategies)</summary>{cs_table}</details>
+  <details><summary>Show the numbers</summary>{cs_table}</details>
 </section>
 
 <section class="fig" aria-labelledby="ov-t">
   <h2 id="ov-t">Overall: NDCG@{k} with full simulated history</h2>
-  <p class="lede">Every user keeps eight weeks of simulated visits; each method is scored on the five shops the user would like most but has not visited.</p>
+  <p class="lede">Every user keeps eight weeks of simulated visits; each model is scored on the five shops the user would like most but has not visited.</p>
   {bar_chart(bars, 'ov')}
   <details><summary>Show every metric</summary>{ov_table}</details>
 </section>
 
-<section class="fig" aria-labelledby="lam-t">
-  <h2 id="lam-t">What the trust weight λ adds</h2>
-  <p class="lede">λ 0 is plain CosRA. A flat line from 0.25 to 1 means the amount of trust matters less than whether any trust is used.</p>
-  {lam_chart}
-</section>
-
 <section class="fig" aria-labelledby="arch-t">
   <h2 id="arch-t">NDCG@{k} by user type (full history)</h2>
-  <p class="lede">Darker cells rank that user type's favorite shops higher. Each column is one archetype from the synthetic population.</p>
-  {heatmap(heat_names, archs, lambda a, s: (ba[a][s]['ndcg']['mean'], ba[a][s]['ndcg']['sd']), 'arch')}
+  <p class="lede">Darker cells rank that user type's favorite shops higher. Each column is one persona from the synthetic population.</p>
+  {heatmap(keys[::-1], list(ba), lambda a, s: (ba[a][s]['ndcg']['mean'], ba[a][s]['ndcg']['sd']), 'arch')}
 </section>
-
+{progress}
 <section class="fig" aria-labelledby="read-t">
   <h2 id="read-t">How to read this</h2>
   <ul class="read">
     <li>A difference counts only if it is larger than the ± spread across seeds.</li>
-    <li>Random is the floor. Popular recommends the same well-known shops to everyone; a personalized method should beat it.</li>
-    <li>Coverage is the share of the catalog that appears in anyone's top 10. High NDCG with low coverage means a method wins by showing everyone the same few shops.</li>
+    <li>Hybrid blends content-based scores from onboarding answers with item-to-item collaborative filtering; the collaborative share grows as a user logs visits.</li>
     <li>For a new user, TECosRA's trust links come from matching onboarding answers, so describe it as "people who answered like you", not a social network.</li>
   </ul>
 </section>
-<p class="meta muted">Generated {date.today().isoformat()} from out/results/sim_results.json by data/mock_users/plot_results.py.</p>
+<p class="meta muted">Generated {datetime.now():%Y-%m-%d %H:%M} by data/mock_users/plot_results.py.</p>
 </div>
 <div id="tip" hidden></div>
 <script>{JS}</script>"""
 
+def full_page(body):
+    return ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width,initial-scale=1">' + body + '</html>')
+
+# ---------------------------------------------------------------- versions
+def git(*args):
+    """Read-only git; GIT_OPTIONAL_LOCKS=0 so `git status` never leaves an index.lock behind."""
+    try:
+        r = subprocess.run(['git', '-C', str(REPO), *args], capture_output=True, text=True, timeout=15,
+                           env=dict(os.environ, GIT_OPTIONAL_LOCKS='0'))
+        return r.stdout.rstrip('\n') if r.returncode == 0 else None
+    except Exception:
+        return None
+
+def git_info():
+    status = git('status', '--porcelain', '--', '.', ':(exclude)data/mock_users/out')
+    return {'commit': git('rev-parse', '--short', 'HEAD') or 'unknown',
+            'branch': git('branch', '--show-current') or '',
+            'uncommitted_files': [l[3:] for l in status.splitlines() if l.strip()] if status else []}
+
+def saved_versions():
+    if not RUNS.exists():
+        return []
+    return [d for d in sorted(RUNS.iterdir())
+            if re.match(r'v\d{3}', d.name) and (d / 'run_info.json').exists() and (d / 'sim_results.json').exists()]
+
+def load(d):
+    info = json.loads((d / 'run_info.json').read_text(encoding='utf-8'))
+    res = json.loads((d / 'sim_results.json').read_text(encoding='utf-8'))
+    return info, res, pick_models(res)
+
+def footer(info, res):
+    ds = res.get('dataset', '')
+    shops, users, weeks = ((re.search(pat, ds) or [None, '?'])[1] for pat in (r'(\d+) shops', r'(\d+) mock users', r'(\d+) weeks'))
+    return (f"{info['version']} · {info.get('created', '')[:10]} · Synthetic users (simulation, not real people) · "
+            f"{shops} shops · {users} mock users · {len(res.get('seeds', []))} seeds · {weeks} weeks of visits")
+
+def render(d, history):
+    """Write dashboard.html and charts/ for version folder d. history ends with d's own entry."""
+    info, res, models = history[-1]
+    (d / 'dashboard.html').write_text(full_page(build(res, info, history)), encoding='utf-8')
+    try:
+        import slide_charts
+    except ImportError:
+        return False
+    slide_charts.draw_all(d / 'charts', res, models, footer(info, res), history)
+    return True
+
+def new_version(note, force):
+    text = RESULTS.read_text(encoding='utf-8')
+    digest = hashlib.sha256(text.encode()).hexdigest()
+    prev = saved_versions()
+    if prev and not force:
+        last = json.loads((prev[-1] / 'run_info.json').read_text(encoding='utf-8'))
+        if last.get('results_sha256') == digest:
+            print(f"Results are identical to {last['version']}, so no new version was saved (add --force to save one anyway).")
+            return None
+    n = int(prev[-1].name[1:4]) + 1 if prev else 1
+    now = datetime.now()
+    slug = re.sub(r'[^a-z0-9]+', '-', note.lower()).strip('-')[:40].strip('-')
+    d = RUNS / (f'v{n:03d}_{now:%Y-%m-%d_%H%M}' + (f'_{slug}' if slug else ''))
+    d.mkdir(parents=True)
+    res = json.loads(text)
+    shutil.copy2(RESULTS, d / 'sim_results.json')
+    if REPORT.exists():
+        shutil.copy2(REPORT, d / 'sim_report.md')
+    info = {'version': f'v{n:03d}', 'created': now.isoformat(timespec='minutes'), 'note': note, **git_info(),
+            'dataset': res.get('dataset', ''), 'seeds': len(res.get('seeds', [])), 'k': res.get('k', 10),
+            'models': {sid: name for _, sid, name in pick_models(res)}, 'results_sha256': digest}
+    (d / 'run_info.json').write_text(json.dumps(info, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
+    return d
+
+def refresh_latest_and_history():
+    vers = saved_versions()
+    if not vers:
+        return
+    src = vers[-1]
+    LATEST.mkdir(parents=True, exist_ok=True)
+    (LATEST / 'charts').mkdir(exist_ok=True)
+    keep = set()
+    for f in ['dashboard.html', 'run_info.json', 'sim_results.json', 'sim_report.md']:
+        if (src / f).exists():
+            shutil.copy2(src / f, LATEST / f)
+    for f in sorted((src / 'charts').glob('*.png')) if (src / 'charts').exists() else []:
+        shutil.copy2(f, LATEST / 'charts' / f.name)
+        keep.add(f.name)
+    for f in (LATEST / 'charts').glob('*.png'):
+        if f.name not in keep:
+            try:
+                f.unlink()
+            except OSError:
+                pass
+    (LATEST / 'VERSION.txt').write_text(f'{src.name}\n', encoding='utf-8')
+    with HISTORY.open('w', newline='', encoding='utf-8') as fh:
+        w = csv.writer(fh)
+        w.writerow(['version', 'created', 'note', 'commit', 'uncommitted_code_files', 'tecosra_lambda',
+                    'hybrid_ndcg', 'cosra_ndcg', 'tecosra_ndcg', 'hybrid_ndcg_new_user', 'cosra_ndcg_new_user', 'tecosra_ndcg_new_user', 'folder'])
+        for d in vers:
+            info, res, models = load(d)
+            key = {sid: k for k, sid, _ in models}
+            c0 = min(res['coldStart'], key=int)
+            w.writerow([info['version'], info.get('created', ''), info.get('note', ''), info.get('commit', ''),
+                        len(info.get('uncommitted_files') or []), key['tecosra'].split('=')[1]]
+                       + [f"{res['overall'][key[s]]['ndcg']['mean']:.4f}" for s in ('hybrid', 'cosra', 'tecosra')]
+                       + [f"{res['coldStart'][c0][key[s]]['ndcg']['mean']:.4f}" for s in ('hybrid', 'cosra', 'tecosra')]
+                       + [d.name])
+
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument('--fragment', action='store_true', help='write the page body only (artifact publishing)')
-    ap.add_argument('--out', type=Path, default=OUT)
+    ap = argparse.ArgumentParser(description='Save a numbered results version and draw its charts.')
+    ap.add_argument('--note', default='', help='what changed before this run')
+    ap.add_argument('--force', action='store_true', help='save a version even if results are unchanged')
+    ap.add_argument('--redraw', action='store_true', help='redraw charts + dashboards for all saved versions')
+    ap.add_argument('--fragment', type=Path, help='write the latest dashboard body only to this path')
     a = ap.parse_args()
-    res = json.loads(RESULTS.read_text(encoding='utf-8'))
-    page = build(res)
-    if not a.fragment:
-        page = ('<!doctype html><html lang="en"><head><meta charset="utf-8">'
-                '<meta name="viewport" content="width=device-width,initial-scale=1">' + page + '</html>')
-    a.out.parent.mkdir(parents=True, exist_ok=True)
-    a.out.write_text(page, encoding='utf-8')
-    print(f'wrote {a.out}')
+
+    if a.fragment:
+        vers = saved_versions()
+        history = [load(d) for d in vers]
+        body = build(history[-1][1], history[-1][0], history) if history else build(json.loads(RESULTS.read_text(encoding='utf-8')))
+        a.fragment.parent.mkdir(parents=True, exist_ok=True)
+        a.fragment.write_text(body, encoding='utf-8')
+        print(f'wrote {a.fragment}')
+        return
+
+    if a.redraw:
+        targets = saved_versions()
+    else:
+        d = new_version(a.note.strip(), a.force)
+        targets = [d] if d else []
+    vers = saved_versions()
+    charts_ok = True
+    for d in targets:
+        i = vers.index(d)
+        charts_ok = render(d, [load(v) for v in vers[:i + 1]]) and charts_ok
+    refresh_latest_and_history()
+
+    if not vers:
+        return
+    rel = lambda p: os.path.relpath(p, Path.cwd())
+    newest = vers[-1]
+    if targets:
+        print(f'\nRedrew {len(targets)} saved version' + ('s' if len(targets) != 1 else '') if a.redraw else f'\nSaved {newest.name}')
+    print(f'  Charts for slides : {rel(LATEST / "charts")}/   (also in {rel(newest / "charts")}/)')
+    print(f'  Dashboard         : {rel(LATEST / "dashboard.html")}')
+    print(f'  All versions      : {rel(HISTORY)}')
+    if not charts_ok:
+        print('\nPNG charts were skipped: matplotlib is not installed for this python3. Install it once with\n'
+              '    python3 -m pip install --user matplotlib\n'
+              'then run   npm run sim:charts   (from server/) to draw charts for every saved version.')
 
 if __name__ == '__main__':
     main()

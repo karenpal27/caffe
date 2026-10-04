@@ -1,0 +1,23 @@
+{
+  "version": "v001",
+  "created": "2026-10-04T08:27",
+  "note": "Baseline: onboarding v2 + 115-shop catalog",
+  "commit": "8daac40",
+  "branch": "main",
+  "uncommitted_files": [
+    "data/mock_users/README.md",
+    "data/mock_users/plot_results.py",
+    "server/package.json",
+    "data/mock_users/slide_charts.py",
+    "vscode_tasks.json"
+  ],
+  "dataset": "SYNTHETIC - catalog shops_model_all (115 shops), 200 mock users, sim seeds 5, 8 weeks",
+  "seeds": 5,
+  "k": 10,
+  "models": {
+    "hybrid": "Hybrid (live app)",
+    "cosra": "CosRA",
+    "tecosra": "TECosRA (λ 0.5)"
+  },
+  "results_sha256": "e8a164c0a0d159d7b1dc8be70648200c652abef657e68e75501f493c40a20ba2"
+}
