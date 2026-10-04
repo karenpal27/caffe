@@ -54,7 +54,7 @@ The generator refuses to run if any numeric block lacks a `source` or if a weigh
 ## Simulation and offline evaluation
 
 `simulate.py` turns these users into visit histories against the real catalog
-(`data/shops/clean/shops_model_er_hp.csv`). Each user's true utility for each shop
+(`data/shops/clean/shops_model_all.csv`, all four neighborhoods; `--catalog er_hp` for the Eagle Rock + Highland Park slice). Each user's true utility for each shop
 comes from `hidden_taste` only, using a formula written separately from the app's
 content scorer. Visits are sampled from that utility for 8 weeks; the relevant set is
 the user's top 5 unvisited shops. Output: `out/sim/eval_seed<N>.json` (git-ignored,

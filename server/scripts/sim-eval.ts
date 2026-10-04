@@ -22,6 +22,7 @@ import { popularityStrategy, randomStrategy } from "../src/eval/baselines";
 import { evaluate, type EvalDataset, type EvalUser, type MetricRow } from "../src/eval/protocol";
 import { trustDiffusionStrategies } from "../src/eval/trustStrategies";
 import { STRATEGIES, type Strategy } from "../src/recommender/strategies";
+import { catalogToShops, parseCsv, type CatalogRow } from "../src/seeds/catalog";
 import type { LatLng, ShopFeatures, UserPrefs } from "../src/recommender/types";
 
 const K = 10;
@@ -30,6 +31,13 @@ const CUTS = [0, 1, 3, 5, 10];
 const LAMBDAS = [0, 0.25, 0.5, 1];
 const SIM_DIR = resolve(__dirname, "../../data/mock_users/out/sim");
 const OUT_DIR = resolve(__dirname, "../../data/mock_users/out/results");
+const CATALOG = resolve(__dirname, "../../data/shops/clean/shops_model_all.csv");
+
+// Shop attrs come from the same adapter the app's catalog loader uses, so the
+// evaluation scores exactly the tags the live recommender sees.
+const APP_ATTRS = new Map(
+  catalogToShops(parseCsv(readFileSync(CATALOG, "utf8")) as unknown as CatalogRow[]).map((s) => [s.placeId, s.attrs]),
+);
 
 interface SimUser {
   id: string;
@@ -95,6 +103,7 @@ let label = "";
 
 for (const file of files) {
   const sim = JSON.parse(readFileSync(resolve(SIM_DIR, file), "utf8")) as SimFile;
+  sim.shops = sim.shops.map((s) => ({ ...s, attrs: APP_ATTRS.get(s.id) ?? s.attrs }));
   label = sim.label.replace(/sim seed \d+/, `sim seeds ${files.length}`);
   const strategies = strategiesFor(sim.users, sim.seed);
   const base = { label: sim.label, shops: sim.shops };

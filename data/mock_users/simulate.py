@@ -7,7 +7,8 @@ analysis, not evidence about real people (see README.md).
 
 Inputs
   out/mock_users.json                         - 200 personas (generate_users.py)
-  ../shops/clean/shops_model_er_hp.csv        - 48-shop model catalog (build_model.py)
+  ../shops/clean/shops_model_all.csv          - model catalog, all four neighborhoods (build_model.py);
+                                                --catalog er_hp uses the Eagle Rock + Highland Park slice
 
 Output (one file per seed)
   out/sim/eval_seed<N>.json  - an EvalDataset (server/src/eval/protocol.ts):
@@ -35,7 +36,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 USERS = HERE / 'out' / 'mock_users.json'
-CATALOG = HERE.parent / 'shops' / 'clean' / 'shops_model_er_hp.csv'
+CATALOGS = {name: HERE.parent / 'shops' / 'clean' / f'shops_model_{name}.csv' for name in ('all', 'er_hp')}
+CATALOG = CATALOGS['all']
 OUT = HERE / 'out' / 'sim'
 
 WEEKS = 8            # length of simulated history - assumption, vary in sensitivity analysis
@@ -201,7 +203,7 @@ def simulate(seed):
             'utility': {i: round(util[i], 4) for i in ids},
         })
     return {
-        'label': f'SYNTHETIC - catalog shops_model_er_hp ({len(shops)} shops), '
+        'label': f'SYNTHETIC - catalog {CATALOG.stem} ({len(shops)} shops), '
                  f'{len(out_users)} mock users, sim seed {seed}, {WEEKS} weeks',
         'synthetic': True,
         'seed': seed,
@@ -213,7 +215,10 @@ def simulate(seed):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[1])
     ap.add_argument('--seeds', type=int, nargs='+', default=[1, 2, 3, 4, 5])
+    ap.add_argument('--catalog', choices=sorted(CATALOGS), default='all')
     args = ap.parse_args()
+    global CATALOG
+    CATALOG = CATALOGS[args.catalog]
     OUT.mkdir(parents=True, exist_ok=True)
     for seed in args.seeds:
         ds = simulate(seed)

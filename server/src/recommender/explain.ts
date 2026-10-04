@@ -36,6 +36,15 @@ const ATTR_PHRASES: Record<string, string> = {
   pastry: "pastries",
   cafe: "café drinks",
   open_late: "late hours",
+  cold_brew: "cold brew",
+  non_caffeinated: "caffeine-free drinks",
+  noise_quiet: "a quiet room",
+  noise_moderate: "a steady buzz",
+  noise_lively: "a lively room",
+  parking_lot: "a parking lot",
+  parking_street: "street parking",
+  pastries: "pastries",
+  full_menu: "a full menu",
 };
 
 const ALPHA_HIGH_CONFIDENCE = 0.5;

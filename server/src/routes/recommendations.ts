@@ -7,14 +7,8 @@ import {
   DEFAULT_EXPERIMENT,
   STRATEGIES,
 } from "../recommender/strategies";
-import type {
-  BrewPref,
-  InteractionRecord,
-  PrimaryUse,
-  PriceTier,
-  ShopFeatures,
-  UserPrefs,
-} from "../recommender/types";
+import { applyOneTime, prefsFromRow, PREFS_COLUMNS, type PrefsRow } from "../recommender/prefs";
+import type { InteractionRecord, ShopFeatures } from "../recommender/types";
 import { requireAuth, type AuthedRequest } from "../middleware/auth";
 import { recommendationsLimiter } from "../middleware/rateLimit";
 import { validateBody } from "../middleware/validate";
@@ -26,22 +20,25 @@ import { fetchAllShops } from "./shops";
  * the security section). Coordinates are used transiently for scoring and
  * never persisted or logged.
  */
+export const oneTimeSchema = z
+  .object({
+    primaryUse: z.enum(["focus_work", "social", "quick_grab"]).optional(),
+    maxDistanceMi: z.number().positive().max(50).optional(),
+    noisePref: z.enum(["quiet", "some_buzz", "lively", "any"]).optional(),
+    driving: z.boolean().optional(),
+    workNeed: z.enum(["none", "wifi", "wifi_outlets"]).optional(),
+  })
+  .strict();
+
 const bodySchema = z.object({
   lat: z.number().min(-90).max(90).optional(),
   lng: z.number().min(-180).max(180).optional(),
   /** Explicit strategy override for testing; normal traffic is bucketed
    * by the RECS_EXPERIMENT env split. */
   variant: z.enum(Object.keys(STRATEGIES) as [string, ...string[]]).optional(),
+  /** "Recommend me" answers for this request only — never saved to user_preferences. */
+  oneTime: oneTimeSchema.optional(),
 });
-
-interface PrefsRow {
-  brew_pref: BrewPref;
-  primary_use: PrimaryUse;
-  price_tolerance: PriceTier;
-  max_distance_mi: string;
-  dietary: string[];
-  needs_wifi_outlets: boolean;
-}
 
 export const recommendationsRouter = Router();
 
@@ -52,25 +49,18 @@ recommendationsRouter.post(
   validateBody(bodySchema),
   async (req: AuthedRequest, res) => {
     const userId = req.userId as string;
-    const { lat, lng, variant } = req.body as z.infer<typeof bodySchema>;
+    const { lat, lng, variant, oneTime } = req.body as z.infer<typeof bodySchema>;
 
     const [prefsRow] = await query<PrefsRow>(
-      `SELECT brew_pref, primary_use, price_tolerance, max_distance_mi, dietary, needs_wifi_outlets
-       FROM user_preferences WHERE user_id = $1`,
+      `SELECT ${PREFS_COLUMNS} FROM user_preferences WHERE user_id = $1`,
       [userId],
     );
     if (!prefsRow) {
       res.status(409).json({ error: "onboarding_required" });
       return;
     }
-    const prefs: UserPrefs = {
-      brewPref: prefsRow.brew_pref,
-      primaryUse: prefsRow.primary_use,
-      priceTolerance: prefsRow.price_tolerance,
-      maxDistanceMi: Number(prefsRow.max_distance_mi),
-      dietary: prefsRow.dietary,
-      needsWifiOutlets: prefsRow.needs_wifi_outlets,
-    };
+    // Saved preferences, with this trip's "Recommend me" answers on top (not persisted).
+    const prefs = applyOneTime(prefsFromRow(prefsRow), oneTime);
 
     // Respect dismissals: never re-recommend a shop the user dismissed,
     // unless they later re-engaged with it (save or review wins back).
@@ -86,6 +76,15 @@ recommendationsRouter.post(
       [userId],
     );
     const dismissed = new Set(dismissedRows.map((r) => r.shop_id));
+
+    // "Only new places": hide shops the user has already been to (reviewed).
+    if (prefs.showVisited === false) {
+      const visitedRows = await query<{ shop_id: string }>(
+        "SELECT DISTINCT shop_id FROM reviews WHERE user_id = $1",
+        [userId],
+      );
+      for (const r of visitedRows) dismissed.add(r.shop_id);
+    }
 
     const shopRows = (await fetchAllShops()).filter((r) => !dismissed.has(r.id));
     const shops: ShopFeatures[] = shopRows.map((r) => ({
@@ -131,6 +130,7 @@ recommendationsRouter.post(
 
     res.json({
       variant: strategy.name,
+      oneTime: oneTime ?? null,
       recommendations: ranked.map((r) => ({
         shop: r.shop,
         score: r.score,

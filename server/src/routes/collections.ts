@@ -21,6 +21,7 @@ collectionsRouter.get("/", requireAuth, async (req: AuthedRequest, res) => {
             )::int AS saved
      FROM shops s
      LEFT JOIN reviews r ON r.shop_id = s.id AND r.user_id = $1
+     WHERE s.active OR r.id IS NOT NULL -- hidden shops stay only in passports that visited them
      GROUP BY s.city
      ORDER BY visited DESC, s.city`,
     [req.userId],
@@ -40,7 +41,7 @@ collectionsRouter.get("/:city", requireAuth, async (req: AuthedRequest, res) => 
             ) AS saved
      FROM shops s
      LEFT JOIN reviews r ON r.shop_id = s.id AND r.user_id = $1
-     WHERE s.city = $2
+     WHERE s.city = $2 AND (s.active OR r.id IS NOT NULL)
      ORDER BY r.rating DESC NULLS LAST, s.rating DESC`,
     [req.userId, city],
   );

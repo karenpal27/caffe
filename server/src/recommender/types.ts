@@ -4,16 +4,31 @@
  * (AGENTS.md §6). Data comes in as these shapes; scores come out.
  */
 
+/**
+ * Onboarding v2 drink styles: espresso, pour over, milk-based, matcha, tea,
+ * non-caffeinated. "matcha_tea" and "cold_brew" are the v1 answers — kept so
+ * older rows and the synthetic users still type-check; the API no longer
+ * accepts them (they are mapped to matcha / espresso on the way in).
+ */
 export type BrewPref =
   | "espresso"
   | "pour_over_filter"
   | "milk_based"
+  | "matcha"
+  | "tea"
+  | "non_caffeinated"
   | "matcha_tea"
   | "cold_brew";
 
 export type PrimaryUse = "focus_work" | "social" | "quick_grab";
 
 export type PriceTier = "$" | "$$" | "$$$";
+
+export type NoisePref = "quiet" | "some_buzz" | "lively" | "any";
+export type WorkNeed = "none" | "wifi" | "wifi_outlets";
+export type Transport = "walk" | "bike" | "drive" | "transit";
+export type FoodPref = "coffee_only" | "pastries" | "meal" | "any";
+export type Sweetness = "not_sweet" | "a_little" | "sweet";
 
 export interface UserPrefs {
   brewPref: BrewPref;
@@ -22,6 +37,28 @@ export interface UserPrefs {
   maxDistanceMi: number;
   dietary: string[]; // e.g. ["oat", "almond", "soy", "decaf"]
   needsWifiOutlets: boolean;
+  // Onboarding v2. Optional: users onboarded before v2 (and the v1 synthetic
+  // users) simply have no answer, which the scorer treats as "no preference".
+  noisePref?: NoisePref;
+  workNeed?: WorkNeed;
+  transport?: Transport;
+  foodPref?: FoodPref;
+  sweetness?: Sweetness;
+  /** false = only recommend places the user has not been to yet. Default true. */
+  showVisited?: boolean;
+}
+
+/**
+ * "Recommend me" one-time answers. They apply to a single request and are
+ * never written to user_preferences.
+ */
+export interface OneTimePrefs {
+  primaryUse?: PrimaryUse;
+  maxDistanceMi?: number;
+  noisePref?: NoisePref;
+  /** true = parking matters for this trip. */
+  driving?: boolean;
+  workNeed?: WorkNeed;
 }
 
 export interface ShopFeatures {

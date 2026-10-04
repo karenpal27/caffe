@@ -18,7 +18,8 @@ export interface ShopRow {
 const SHOP_COLUMNS = "id, name, lat, lng, rating, rating_count, price, attrs, hours";
 
 export async function fetchAllShops(): Promise<ShopRow[]> {
-  return query<ShopRow>(`SELECT ${SHOP_COLUMNS} FROM shops`);
+  // Inactive shops (not in the catalog) stay in the table for history but are never shown.
+  return query<ShopRow>(`SELECT ${SHOP_COLUMNS} FROM shops WHERE active`);
 }
 
 export const shopsRouter = Router();

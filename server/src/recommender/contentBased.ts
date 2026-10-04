@@ -16,9 +16,39 @@ const BREW_AFFINITY: Record<UserPrefs["brewPref"], Weights> = {
   espresso: { espresso_focus: 1, specialty: 0.5, roaster: 0.3 },
   pour_over_filter: { pour_over: 1, purist: 0.8, specialty: 0.6, roaster: 0.5 },
   milk_based: { signature: 0.8, cafe: 0.6, specialty: 0.4, bakery: 0.3 },
+  matcha: { matcha: 1, aesthetic: 0.3 },
+  tea: { tea: 1 },
+  non_caffeinated: { non_caffeinated: 1, cafe: 0.3, food: 0.2 },
+  // v1 answers (older rows, synthetic users)
   matcha_tea: { matcha: 1, tea: 1, aesthetic: 0.3 },
-  cold_brew: { specialty: 0.7, grab_and_go: 0.5, roaster: 0.4 },
+  cold_brew: { cold_brew: 1, specialty: 0.7, grab_and_go: 0.5, roaster: 0.4 },
 };
+
+/** Onboarding v2 answers → shop attrs (written by seeds/catalog.ts). "any" adds nothing. */
+const NOISE_AFFINITY: Record<NonNullable<UserPrefs["noisePref"]>, Weights> = {
+  quiet: { noise_quiet: 1, work_friendly: 0.3 },
+  some_buzz: { noise_moderate: 1 },
+  lively: { noise_lively: 1, aesthetic: 0.2 },
+  any: {},
+};
+const WORK_AFFINITY: Record<NonNullable<UserPrefs["workNeed"]>, Weights> = {
+  none: {},
+  wifi: { wifi: 1, work_friendly: 0.6 },
+  wifi_outlets: { wifi: 1, work_friendly: 0.8, spacious: 0.3 },
+};
+const FOOD_AFFINITY: Record<NonNullable<UserPrefs["foodPref"]>, Weights> = {
+  coffee_only: {},
+  pastries: { pastries: 1, bakery: 0.6 },
+  meal: { full_menu: 1, food: 0.6, cafe: 0.5 },
+  any: {},
+};
+const SWEETNESS_AFFINITY: Record<NonNullable<UserPrefs["sweetness"]>, Weights> = {
+  not_sweet: { specialty: 0.3, purist: 0.5 },
+  a_little: { signature: 0.4 },
+  sweet: { signature: 1 },
+};
+/** Only drivers care about parking; walkers, bikers and transit riders add nothing. */
+const DRIVE_AFFINITY: Weights = { parking_lot: 1, parking_street: 0.4 };
 
 /** Onboarding primary use → seed attrs that signal it. */
 const USE_AFFINITY: Record<UserPrefs["primaryUse"], Weights> = {
@@ -70,9 +100,15 @@ export function prefsToVector(prefs: UserPrefs): Map<string, number> {
     const affinity = DIETARY_AFFINITY[diet];
     if (affinity) addWeights(v, affinity);
   }
-  if (prefs.needsWifiOutlets) {
+  if (prefs.workNeed) {
+    addWeights(v, WORK_AFFINITY[prefs.workNeed]);
+  } else if (prefs.needsWifiOutlets) {
     addWeights(v, { wifi: 1, work_friendly: 0.8 });
   }
+  if (prefs.noisePref) addWeights(v, NOISE_AFFINITY[prefs.noisePref]);
+  if (prefs.foodPref) addWeights(v, FOOD_AFFINITY[prefs.foodPref]);
+  if (prefs.sweetness) addWeights(v, SWEETNESS_AFFINITY[prefs.sweetness]);
+  if (prefs.transport === "drive") addWeights(v, DRIVE_AFFINITY);
   // Price: full weight on the tolerated tier, half weight on cheaper tiers.
   const tolIdx = PRICE_TIERS.indexOf(prefs.priceTolerance);
   for (let i = 0; i <= tolIdx; i++) {
@@ -122,7 +158,7 @@ export function contentSimilarity(prefs: UserPrefs, shop: ShopFeatures): number 
 export function contextMatch(prefs: UserPrefs, shop: ShopFeatures): number {
   const signals: number[] = [];
 
-  if (prefs.needsWifiOutlets) {
+  if (prefs.workNeed ? prefs.workNeed !== "none" : prefs.needsWifiOutlets) {
     const workFriendly =
       shop.attrs.includes("wifi") || shop.attrs.includes("work_friendly");
     signals.push(workFriendly ? 1 : 0);

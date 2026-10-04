@@ -3,6 +3,7 @@ import { z } from "zod";
 import { query } from "../db/pool";
 import { requireAuth, type AuthedRequest } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
+import { oneTimeSchema } from "./recommendations";
 
 const bodySchema = z.object({
   shopId: z.string().uuid(),
@@ -10,6 +11,8 @@ const bodySchema = z.object({
   /** Which algorithm variant served the feed the user acted on — makes the
    * event log the experiment's measurement source. */
   variant: z.string().max(40).optional(),
+  /** The "Recommend me" answers in effect when the user acted (null for the normal feed). */
+  context: z.object({ oneTime: oneTimeSchema }).strict().optional(),
 });
 
 export const interactionsRouter = Router();
@@ -38,7 +41,7 @@ interactionsRouter.post(
   requireAuth,
   validateBody(bodySchema),
   async (req: AuthedRequest, res) => {
-    const { shopId, type, variant } = req.body as z.infer<typeof bodySchema>;
+    const { shopId, type, variant, context } = req.body as z.infer<typeof bodySchema>;
     const shopExists = await query<{ id: string }>("SELECT id FROM shops WHERE id = $1", [
       shopId,
     ]);
@@ -47,8 +50,8 @@ interactionsRouter.post(
       return;
     }
     await query(
-      "INSERT INTO interactions (user_id, shop_id, type, variant) VALUES ($1, $2, $3, $4)",
-      [req.userId, shopId, type, variant ?? null],
+      "INSERT INTO interactions (user_id, shop_id, type, variant, context) VALUES ($1, $2, $3, $4, $5)",
+      [req.userId, shopId, type, variant ?? null, context ? JSON.stringify(context) : null],
     );
     res.status(201).json({ ok: true });
   },
