@@ -18,14 +18,12 @@ import { PrimaryButton } from "../components/ui";
 import { useSession } from "../state/session";
 import { colors, fonts, radii, spacing } from "../theme";
 
+// The four neighborhoods the shop catalog covers (data/shops/clean/shops_model_all.csv).
 const NEIGHBORHOODS: { label: string; coords: Coordinates }[] = [
   { label: "Occidental / Eagle Rock", coords: OXY_FALLBACK },
   { label: "Highland Park", coords: { lat: 34.111, lng: -118.192 } },
-  { label: "Silver Lake", coords: { lat: 34.087, lng: -118.27 } },
+  { label: "Glassell Park", coords: { lat: 34.1219, lng: -118.2316 } },
   { label: "Pasadena", coords: { lat: 34.1466, lng: -118.1445 } },
-  { label: "Downtown LA", coords: { lat: 34.048, lng: -118.254 } },
-  { label: "Seattle — Capitol Hill", coords: { lat: 47.6205, lng: -122.3253 } },
-  { label: "Seattle — Downtown", coords: { lat: 47.6113, lng: -122.337 } },
 ];
 
 export function LocationGateScreen() {

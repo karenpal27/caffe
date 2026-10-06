@@ -78,7 +78,7 @@ export async function resolveLocationIfGranted(): Promise<Coordinates | null> {
 }
 
 /**
- * Human-readable name for coordinates ("Capitol Hill, Seattle") via the
+ * Human-readable name for coordinates ("Eagle Rock, Los Angeles") via the
  * OS reverse geocoder — no API key, no network call to our server, and
  * the coordinates still never leave the device except for scoring.
  */
