@@ -1,38 +1,76 @@
 /**
- * Preference quiz — the cold-start input (AGENTS.md §5.1), styled after the
- * prototype's Coffee/Shop recommendation screens (design-reference:
- * coffee-prefs.png, shop-prefs.png — toggle track, section headings,
- * #c67c4e submit bar).
+ * Preference quiz — the cold-start input (AGENTS.md §5.1), onboarding v2.
+ * Every question maps to something the shop catalog actually records, so each
+ * answer can move the ranking. Dropped in v2 (no matching shop data): roast,
+ * syrup, milk, hot/iced and strength. Cold brew folds into espresso.
+ * Styled after the prototype screens (design-reference: coffee-prefs.png,
+ * shop-prefs.png — toggle track, section headings, #c67c4e submit bar).
  */
 
 import Slider from "@react-native-community/slider";
 import { Ionicons } from "@expo/vector-icons";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, type PreferencesInput } from "../api/client";
-import { ChipRow, DropdownField, PrimaryButton, SegmentedToggle } from "../components/ui";
+import { ChipRow, PrimaryButton, SegmentedToggle } from "../components/ui";
 import { useSession } from "../state/session";
 import { colors, fonts, spacing } from "../theme";
 
 type Dietary = PreferencesInput["dietary"][number];
+type Brew = PreferencesInput["brewPref"];
+type Noise = NonNullable<PreferencesInput["noisePref"]>;
+type WorkNeed = NonNullable<PreferencesInput["workNeed"]>;
+type Transport = NonNullable<PreferencesInput["transport"]>;
+type Food = NonNullable<PreferencesInput["foodPref"]>;
+type Sweetness = NonNullable<PreferencesInput["sweetness"]>;
+
+/** Older saved answers → the v2 options shown on screen. */
+const normalizeBrew = (b: Brew): Brew => (b === "matcha_tea" ? "matcha" : b === "cold_brew" ? "espresso" : b);
 
 export function OnboardingScreen() {
   const { completeOnboarding, isRetake } = useSession();
-  const [brewPref, setBrewPref] = useState<PreferencesInput["brewPref"]>("espresso");
+  const [brewPref, setBrewPref] = useState<Brew>("espresso");
   const [primaryUse, setPrimaryUse] = useState<PreferencesInput["primaryUse"]>("focus_work");
   const [priceTolerance, setPriceTolerance] = useState<PreferencesInput["priceTolerance"]>("$$");
   const [maxDistanceMi, setMaxDistanceMi] = useState(15);
+  const [noisePref, setNoisePref] = useState<Noise>("any");
+  const [workNeed, setWorkNeed] = useState<WorkNeed>("none");
+  const [transport, setTransport] = useState<Transport>("walk");
+  const [foodPref, setFoodPref] = useState<Food>("any");
+  const [sweetness, setSweetness] = useState<Sweetness>("a_little");
   const [dietary, setDietary] = useState<Dietary[]>([]);
-  const [needsWifiOutlets, setNeedsWifiOutlets] = useState(false);
-  // Drink preferences — the Figma coffee-prefs screen fields.
-  const [coffeeStrength, setCoffeeStrength] = useState(2);
-  const [temp, setTemp] = useState<NonNullable<PreferencesInput["temp"]>>("iced");
-  const [syrup, setSyrup] = useState<PreferencesInput["syrup"] | null>(null);
-  const [milk, setMilk] = useState<PreferencesInput["milk"] | null>(null);
-  const [roast, setRoast] = useState<PreferencesInput["roast"] | null>(null);
+  const [onlyNew, setOnlyNew] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Retake: start from the saved answers instead of the defaults.
+  useEffect(() => {
+    if (!isRetake) return;
+    let active = true;
+    api
+      .getPreferences()
+      .then(({ preferences: p }) => {
+        if (!active) return;
+        setBrewPref(normalizeBrew(p.brewPref));
+        setPrimaryUse(p.primaryUse);
+        setPriceTolerance(p.priceTolerance);
+        setMaxDistanceMi(Math.min(25, Math.max(1, Math.round(p.maxDistanceMi))));
+        setDietary(p.dietary);
+        if (p.noisePref) setNoisePref(p.noisePref);
+        setWorkNeed(p.workNeed ?? (p.needsWifiOutlets ? "wifi_outlets" : "none"));
+        if (p.transport) setTransport(p.transport);
+        if (p.foodPref) setFoodPref(p.foodPref);
+        if (p.sweetness) setSweetness(p.sweetness);
+        setOnlyNew(p.showVisited === false);
+      })
+      .catch(() => {
+        /* no saved answers yet — keep the defaults */
+      });
+    return () => {
+      active = false;
+    };
+  }, [isRetake]);
 
   const toggleDietary = (d: Dietary) =>
     setDietary((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
@@ -47,12 +85,13 @@ export function OnboardingScreen() {
         priceTolerance,
         maxDistanceMi,
         dietary,
-        needsWifiOutlets,
-        coffeeStrength,
-        temp,
-        ...(syrup ? { syrup } : {}),
-        ...(milk ? { milk } : {}),
-        ...(roast ? { roast } : {}),
+        needsWifiOutlets: workNeed === "wifi_outlets",
+        noisePref,
+        workNeed,
+        transport,
+        foodPref,
+        sweetness,
+        showVisited: !onlyNew,
       });
       completeOnboarding();
     } catch {
@@ -73,18 +112,20 @@ export function OnboardingScreen() {
         <Text style={styles.title}>Your taste</Text>
       </View>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <Text style={styles.heading}>What do you drink?</Text>
+        <Text style={styles.heading}>What do you usually order?</Text>
         <ChipRow
           options={[
             { value: "espresso", label: "Espresso" },
             { value: "pour_over_filter", label: "Pour-over" },
             { value: "milk_based", label: "Milk drinks" },
-            { value: "matcha_tea", label: "Matcha & tea" },
-            { value: "cold_brew", label: "Cold brew" },
+            { value: "matcha", label: "Matcha" },
+            { value: "tea", label: "Tea" },
+            { value: "non_caffeinated", label: "Non-caffeinated" },
           ]}
           selected={[brewPref]}
           onToggle={(v) => setBrewPref(v)}
         />
+        <Text style={styles.hint}>Non-caffeinated covers juices, smoothies and the like.</Text>
 
         <Text style={styles.heading}>Mostly there to…</Text>
         <SegmentedToggle
@@ -95,6 +136,53 @@ export function OnboardingScreen() {
           ]}
           value={primaryUse}
           onChange={setPrimaryUse}
+        />
+
+        <Text style={styles.heading}>Noise level</Text>
+        <ChipRow
+          options={[
+            { value: "quiet", label: "Quiet" },
+            { value: "some_buzz", label: "Some buzz" },
+            { value: "lively", label: "Lively" },
+            { value: "any", label: "No preference" },
+          ]}
+          selected={[noisePref]}
+          onToggle={(v) => setNoisePref(v)}
+        />
+
+        <Text style={styles.heading}>Wifi & outlets</Text>
+        <ChipRow
+          options={[
+            { value: "none", label: "Don't need" },
+            { value: "wifi", label: "Wifi" },
+            { value: "wifi_outlets", label: "Wifi + outlets" },
+          ]}
+          selected={[workNeed]}
+          onToggle={(v) => setWorkNeed(v)}
+        />
+
+        <Text style={styles.heading}>Food</Text>
+        <ChipRow
+          options={[
+            { value: "coffee_only", label: "Just drinks" },
+            { value: "pastries", label: "Pastries" },
+            { value: "meal", label: "A real meal" },
+            { value: "any", label: "No preference" },
+          ]}
+          selected={[foodPref]}
+          onToggle={(v) => setFoodPref(v)}
+        />
+
+        <Text style={styles.heading}>How sweet do you like it?</Text>
+        <SegmentedToggle
+          options={[
+            { value: "not_sweet", label: "Not sweet" },
+            { value: "a_little", label: "A little" },
+            { value: "sweet", label: "Sweet" },
+          ]}
+          value={sweetness}
+          onChange={setSweetness}
+          activeColor={colors.accentSoft}
         />
 
         <Text style={styles.heading}>Pricing</Text>
@@ -108,6 +196,19 @@ export function OnboardingScreen() {
           onChange={setPriceTolerance}
           activeColor={colors.accentSoft}
         />
+
+        <Text style={styles.heading}>How do you usually get there?</Text>
+        <ChipRow
+          options={[
+            { value: "walk", label: "Walk" },
+            { value: "bike", label: "Bike" },
+            { value: "transit", label: "Transit" },
+            { value: "drive", label: "Drive" },
+          ]}
+          selected={[transport]}
+          onToggle={(v) => setTransport(v)}
+        />
+        {transport === "drive" && <Text style={styles.hint}>We'll favor places with parking.</Text>}
 
         <Text style={styles.heading}>Distance</Text>
         <View style={styles.sliderRow}>
@@ -127,79 +228,12 @@ export function OnboardingScreen() {
         </View>
         <Text style={styles.sliderValue}>within {maxDistanceMi} miles</Text>
 
-        <Text style={styles.heading}>Coffee Strength</Text>
-        <View style={styles.sliderRow}>
-          <Text style={styles.sliderEnd}>X</Text>
-          <Slider
-            style={styles.slider}
-            minimumValue={0}
-            maximumValue={4}
-            step={1}
-            value={coffeeStrength}
-            onValueChange={setCoffeeStrength}
-            minimumTrackTintColor={colors.accent}
-            maximumTrackTintColor={colors.trackDot}
-            thumbTintColor={colors.accent}
-          />
-          <Text style={styles.sliderEnd}>XX</Text>
-        </View>
-
-        <Text style={styles.heading}>Temp</Text>
-        <SegmentedToggle
-          options={[
-            { value: "iced", label: "Iced" },
-            { value: "hot", label: "Hot" },
-          ]}
-          value={temp}
-          onChange={setTemp}
-          activeColor={colors.accentSoft}
-        />
-
-        <DropdownField
-          label="Syrup"
-          placeholder="Select Syrup"
-          options={[
-            { value: "none", label: "None" },
-            { value: "vanilla", label: "Vanilla" },
-            { value: "caramel", label: "Caramel" },
-            { value: "lavender", label: "Lavender" },
-          ]}
-          value={syrup ?? null}
-          onChange={setSyrup}
-        />
-
-        <DropdownField
-          label="Milk"
-          placeholder="Select Milk"
-          options={[
-            { value: "regular", label: "Regular" },
-            { value: "almond", label: "Almond" },
-            { value: "soy", label: "Soy" },
-            { value: "oat", label: "Oat" },
-          ]}
-          value={milk ?? null}
-          onChange={setMilk}
-        />
-
-        <DropdownField
-          label="Roast"
-          placeholder="Select Roast Type"
-          options={[
-            { value: "light", label: "Light" },
-            { value: "medium", label: "Medium" },
-            { value: "medium_dark", label: "Medium/Dark" },
-            { value: "dark", label: "Dark" },
-          ]}
-          value={roast ?? null}
-          onChange={setRoast}
-        />
-
         <Text style={styles.heading}>Dietary</Text>
         <ChipRow
           options={[
-            { value: "oat", label: "Oat" },
-            { value: "almond", label: "Almond" },
-            { value: "soy", label: "Soy" },
+            { value: "oat", label: "Oat milk" },
+            { value: "almond", label: "Almond milk" },
+            { value: "soy", label: "Soy milk" },
             { value: "decaf", label: "Decaf" },
           ]}
           selected={dietary}
@@ -207,10 +241,13 @@ export function OnboardingScreen() {
         />
 
         <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>I need wifi + outlets</Text>
+          <View style={styles.switchText}>
+            <Text style={styles.switchLabel}>Only show places I haven't been</Text>
+            <Text style={styles.hint}>Turn on to skip shops you've already reviewed.</Text>
+          </View>
           <Switch
-            value={needsWifiOutlets}
-            onValueChange={setNeedsWifiOutlets}
+            value={onlyNew}
+            onValueChange={setOnlyNew}
             trackColor={{ true: colors.accent, false: colors.trackDot }}
           />
         </View>
@@ -264,7 +301,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: spacing.sm,
   },
+  switchText: { flex: 1, gap: 2, paddingRight: spacing.md },
   switchLabel: { fontFamily: fonts.medium, fontSize: 15, color: colors.textSecondary },
+  hint: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
   error: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
   footer: {
     paddingHorizontal: spacing.lg,

@@ -77,7 +77,7 @@ export function SettingsScreen() {
         <Row
           icon="cafe-outline"
           label="Retake taste quiz"
-          hint="Update your brew, strength, syrup, and roast preferences"
+          hint="Update your drink, noise, wifi, food and travel preferences"
           onPress={editPreferences}
         />
       </View>

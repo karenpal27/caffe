@@ -102,18 +102,28 @@ export interface Recommendation {
 }
 
 export interface PreferencesInput {
-  brewPref: "espresso" | "pour_over_filter" | "milk_based" | "matcha_tea" | "cold_brew";
+  // Onboarding v2. matcha_tea / cold_brew are v1 values the server still accepts.
+  brewPref:
+    | "espresso"
+    | "pour_over_filter"
+    | "milk_based"
+    | "matcha"
+    | "tea"
+    | "non_caffeinated"
+    | "matcha_tea"
+    | "cold_brew";
   primaryUse: "focus_work" | "social" | "quick_grab";
   priceTolerance: "$" | "$$" | "$$$";
   maxDistanceMi: number;
   dietary: ("oat" | "almond" | "soy" | "decaf")[];
   needsWifiOutlets: boolean;
-  // Drink preferences from the Figma coffee-prefs screen.
-  coffeeStrength?: number; // 0–4 (X → XX)
-  temp?: "iced" | "hot";
-  syrup?: "none" | "vanilla" | "caramel" | "lavender";
-  milk?: "regular" | "almond" | "soy" | "oat";
-  roast?: "light" | "medium" | "medium_dark" | "dark";
+  noisePref?: "quiet" | "some_buzz" | "lively" | "any";
+  workNeed?: "none" | "wifi" | "wifi_outlets";
+  transport?: "walk" | "bike" | "drive" | "transit";
+  foodPref?: "coffee_only" | "pastries" | "meal" | "any";
+  sweetness?: "not_sweet" | "a_little" | "sweet";
+  /** false = only recommend places the user hasn't been to. */
+  showVisited?: boolean;
 }
 
 export interface ReviewInput {
@@ -166,6 +176,8 @@ export const api = {
     request<AuthResponse>("POST", "/auth/login", { email, password }),
   savePreferences: (prefs: PreferencesInput) =>
     request<{ ok: true }>("PUT", "/preferences", prefs),
+  /** Saved answers, used to pre-fill the quiz on a retake. 404 before onboarding. */
+  getPreferences: () => request<{ preferences: PreferencesInput }>("GET", "/preferences"),
   getRecommendations: (coords?: { lat: number; lng: number }) =>
     request<{ variant: string; recommendations: Recommendation[] }>(
       "POST",
