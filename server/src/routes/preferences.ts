@@ -27,6 +27,7 @@ const bodySchema = z.object({
   foodPref: z.enum(["coffee_only", "pastries", "meal", "any"]).optional(),
   sweetness: z.enum(["not_sweet", "a_little", "sweet"]).optional(),
   showVisited: z.boolean().default(true),
+  parkingNeed: z.enum(["yes", "sometimes", "no"]).optional(),
   // v1 drink fields (legacy)
   coffeeStrength: z.number().int().min(0).max(4).optional(),
   temp: z.enum(["iced", "hot"]).optional(),
@@ -62,8 +63,8 @@ preferencesRouter.put(
       `INSERT INTO user_preferences
          (user_id, brew_pref, primary_use, price_tolerance, max_distance_mi, dietary,
           needs_wifi_outlets, noise_pref, work_need, transport, food_pref, sweetness, show_visited,
-          coffee_strength, temp, syrup, milk, roast, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, now())
+          coffee_strength, temp, syrup, milk, roast, parking_need, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, now())
        ON CONFLICT (user_id) DO UPDATE SET
          brew_pref = EXCLUDED.brew_pref,
          primary_use = EXCLUDED.primary_use,
@@ -82,6 +83,7 @@ preferencesRouter.put(
          syrup = EXCLUDED.syrup,
          milk = EXCLUDED.milk,
          roast = EXCLUDED.roast,
+         parking_need = EXCLUDED.parking_need,
          updated_at = now()`,
       [
         req.userId,
@@ -102,6 +104,7 @@ preferencesRouter.put(
         p.syrup ?? null,
         p.milk ?? null,
         p.roast ?? null,
+        p.parkingNeed ?? (p.transport === "drive" ? "yes" : null),
       ],
     );
     res.json({ ok: true });

@@ -47,8 +47,12 @@ const SWEETNESS_AFFINITY: Record<NonNullable<UserPrefs["sweetness"]>, Weights> =
   a_little: { signature: 0.4 },
   sweet: { signature: 1 },
 };
-/** Only drivers care about parking; walkers, bikers and transit riders add nothing. */
+/** Parking only counts for people who need it ("sometimes" = half weight). */
 const DRIVE_AFFINITY: Weights = { parking_lot: 1, parking_street: 0.4 };
+
+function scaleWeights(w: Weights, k: number): Weights {
+  return Object.fromEntries(Object.entries(w).map(([key, val]) => [key, val * k]));
+}
 
 /** Onboarding primary use → seed attrs that signal it. */
 const USE_AFFINITY: Record<UserPrefs["primaryUse"], Weights> = {
@@ -108,7 +112,9 @@ export function prefsToVector(prefs: UserPrefs): Map<string, number> {
   if (prefs.noisePref) addWeights(v, NOISE_AFFINITY[prefs.noisePref]);
   if (prefs.foodPref) addWeights(v, FOOD_AFFINITY[prefs.foodPref]);
   if (prefs.sweetness) addWeights(v, SWEETNESS_AFFINITY[prefs.sweetness]);
-  if (prefs.transport === "drive") addWeights(v, DRIVE_AFFINITY);
+  const parking = prefs.parkingNeed ?? (prefs.transport === "drive" ? "yes" : "no");
+  if (parking === "yes") addWeights(v, DRIVE_AFFINITY);
+  else if (parking === "sometimes") addWeights(v, scaleWeights(DRIVE_AFFINITY, 0.5));
   // Price: full weight on the tolerated tier, half weight on cheaper tiers.
   const tolIdx = PRICE_TIERS.indexOf(prefs.priceTolerance);
   for (let i = 0; i <= tolIdx; i++) {

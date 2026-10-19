@@ -4,7 +4,7 @@
  * Pure — no DB imports.
  */
 
-import type { BrewPref, FoodPref, NoisePref, OneTimePrefs, PrimaryUse, PriceTier, Sweetness, Transport, UserPrefs, WorkNeed } from "./types";
+import type { BrewPref, FoodPref, NoisePref, OneTimePrefs, ParkingNeed, PrimaryUse, PriceTier, Sweetness, Transport, UserPrefs, WorkNeed } from "./types";
 
 /** v1 drink answers mapped to v2 (onboarding v2 dropped cold brew and split matcha from tea). */
 export function normalizeBrewPref(b: BrewPref): BrewPref {
@@ -26,11 +26,12 @@ export interface PrefsRow {
   food_pref: FoodPref | null;
   sweetness: Sweetness | null;
   show_visited: boolean | null;
+  parking_need?: ParkingNeed | null;
 }
 
 export const PREFS_COLUMNS =
   "brew_pref, primary_use, price_tolerance, max_distance_mi, dietary, needs_wifi_outlets, " +
-  "noise_pref, work_need, transport, food_pref, sweetness, show_visited";
+  "noise_pref, work_need, transport, food_pref, sweetness, show_visited, parking_need";
 
 export function prefsFromRow(r: PrefsRow): UserPrefs {
   const prefs: UserPrefs = {
@@ -47,6 +48,7 @@ export function prefsFromRow(r: PrefsRow): UserPrefs {
   if (r.transport) prefs.transport = r.transport;
   if (r.food_pref) prefs.foodPref = r.food_pref;
   if (r.sweetness) prefs.sweetness = r.sweetness;
+  if (r.parking_need) prefs.parkingNeed = r.parking_need;
   return prefs;
 }
 
@@ -65,8 +67,14 @@ export function applyOneTime(saved: UserPrefs, once: OneTimePrefs | undefined): 
     out.needsWifiOutlets = once.workNeed !== "none";
   }
   if (once.driving !== undefined) {
-    if (once.driving) out.transport = "drive";
-    else if (out.transport === "drive") delete out.transport;
+    // This trip's answer beats the saved parking answer either way.
+    if (once.driving) {
+      out.transport = "drive";
+      out.parkingNeed = "yes";
+    } else {
+      if (out.transport === "drive") delete out.transport;
+      out.parkingNeed = "no";
+    }
   }
   return out;
 }

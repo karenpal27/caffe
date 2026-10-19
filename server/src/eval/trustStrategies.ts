@@ -38,7 +38,7 @@ const ZERO: Contributions = { content: 0, collab: 0, quality: 0, context: 0, dis
 
 /** Onboarding answers compared for trust; v2 answers count only when both users gave them. */
 const AGREEMENT_FIELDS = ["brewPref", "primaryUse", "priceTolerance", "needsWifiOutlets",
-  "noisePref", "foodPref", "sweetness", "transport"] as const;
+  "noisePref", "foodPref", "sweetness", "transport", "parkingNeed"] as const;
 
 function prefAgreement(a: UserPrefs, b: UserPrefs): number {
   let same = 0;

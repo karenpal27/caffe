@@ -29,6 +29,7 @@ export type WorkNeed = "none" | "wifi" | "wifi_outlets";
 export type Transport = "walk" | "bike" | "drive" | "transit";
 export type FoodPref = "coffee_only" | "pastries" | "meal" | "any";
 export type Sweetness = "not_sweet" | "a_little" | "sweet";
+export type ParkingNeed = "yes" | "sometimes" | "no";
 
 export interface UserPrefs {
   brewPref: BrewPref;
@@ -44,6 +45,8 @@ export interface UserPrefs {
   transport?: Transport;
   foodPref?: FoodPref;
   sweetness?: Sweetness;
+  /** Explicit parking answer. Unset = infer from transport (drive → yes). */
+  parkingNeed?: ParkingNeed;
   /** false = only recommend places the user has not been to yet. Default true. */
   showVisited?: boolean;
 }
