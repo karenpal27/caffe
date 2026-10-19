@@ -20,17 +20,21 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api, ApiError, type Recommendation } from "../api/client";
+import { api, ApiError, type OneTimeAnswers, type Recommendation } from "../api/client";
+import { FeedRatingBar } from "../components/FeedRatingBar";
+import { RecommendMeSheet } from "../components/RecommendMeSheet";
 import { ShopCard } from "../components/ShopCard";
 import { PrimaryButton } from "../components/ui";
-import { useSession } from "../state/session";
+import { TEST_ARMS, useSession } from "../state/session";
 import { colors, fonts, radii, spacing } from "../theme";
 import type { RootStackParamList } from "../navigation";
 
 export function DiscoverScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList, "Discover">>();
-  const { location, locationLabel, clearLocation, signOut } = useSession();
+  const { location, locationLabel, clearLocation, signOut, testVariant, setTestVariant } =
+    useSession();
+  const testArm = TEST_ARMS.find((a) => a.variant === testVariant) ?? null;
   const [recs, setRecs] = useState<Recommendation[] | null>(null);
   const [saved, setSaved] = useState<Set<string>>(new Set());
   const [dismissed, setDismissed] = useState<Set<string>>(new Set());
@@ -40,18 +44,27 @@ export function DiscoverScreen() {
   // Which algorithm variant served this feed — echoed on every interaction
   // so save/tap rates can be compared per variant.
   const [variant, setVariant] = useState<string | undefined>(undefined);
+  // "Recommend me": answers for this trip only (null = the normal feed).
+  const [oneTime, setOneTime] = useState<OneTimeAnswers | null>(null);
+  const [recommendMeOpen, setRecommendMeOpen] = useState(false);
+  // Bumps on every loaded feed so the satisfaction question resets.
+  const [feedKey, setFeedKey] = useState(0);
 
   const load = useCallback(async () => {
     setError(null);
     try {
-      const res = await api.getRecommendations(location ?? undefined);
+      const res = await api.getRecommendations(location ?? undefined, {
+        variant: testVariant ?? undefined,
+        oneTime: oneTime ?? undefined,
+      });
       setRecs(res.recommendations);
       setVariant(res.variant);
+      setFeedKey((k) => k + 1);
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) await signOut();
       else setError("Couldn't load recommendations. Pull to retry.");
     }
-  }, [location, signOut]);
+  }, [location, signOut, testVariant, oneTime]);
 
   useEffect(() => {
     void load();
@@ -64,20 +77,42 @@ export function DiscoverScreen() {
   };
 
   const open = (rec: Recommendation) => {
-    void api.logInteraction(rec.shop.id, "tap", variant).catch(() => {});
+    void api.logInteraction(rec.shop.id, "tap", variant, oneTime ?? undefined).catch(() => {});
     navigation.navigate("ShopDetail", { recommendation: rec });
   };
 
   const save = (rec: Recommendation) => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setSaved((prev) => new Set(prev).add(rec.shop.id));
-    void api.logInteraction(rec.shop.id, "save", variant).catch(() => {});
+    void api.logInteraction(rec.shop.id, "save", variant, oneTime ?? undefined).catch(() => {});
   };
 
   const dismiss = (rec: Recommendation) => {
     setDismissed((prev) => new Set(prev).add(rec.shop.id));
-    void api.logInteraction(rec.shop.id, "dismiss", variant).catch(() => {});
+    void api.logInteraction(rec.shop.id, "dismiss", variant, oneTime ?? undefined).catch(() => {});
   };
+
+  /** Facilitator shortcut: long-press the test tag to move to the next algorithm. */
+  const cycleTestArm = () => {
+    if (!testArm) return;
+    const i = TEST_ARMS.findIndex((a) => a.variant === testArm.variant);
+    setTestVariant(TEST_ARMS[(i + 1) % TEST_ARMS.length]!.variant);
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  };
+
+  const oneTimeSummary = oneTime
+    ? [
+        { focus_work: "Study/Work", social: "Chill", quick_grab: "Grab&Go" }[oneTime.primaryUse ?? "focus_work"],
+        oneTime.maxDistanceMi !== undefined ? `≤ ${oneTime.maxDistanceMi} mi` : null,
+        oneTime.noisePref && oneTime.noisePref !== "any"
+          ? { quiet: "Quiet", some_buzz: "Some buzz", lively: "Lively" }[oneTime.noisePref]
+          : null,
+        oneTime.workNeed && oneTime.workNeed !== "none" ? "Wifi" : null,
+        oneTime.driving ? "Parking" : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
 
   const visible =
     recs
@@ -88,15 +123,45 @@ export function DiscoverScreen() {
           r.shop.name.toLowerCase().includes(search.toLowerCase()),
       ) ?? null;
 
+  const rateFeed = async (rating: number, comment: string) => {
+    if (!variant) throw new Error("no feed");
+    await api.rateFeed({
+      variant,
+      rating,
+      ...(comment ? { comment } : {}),
+      shopIds: (visible ?? []).slice(0, 10).map((r) => r.shop.id),
+      ...(oneTime ? { oneTime } : {}),
+    });
+  };
+
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       {/* Location header + dark search bar, per home-feed.png */}
       <View style={styles.header}>
-        <Pressable onPress={clearLocation} hitSlop={8}>
-          <Text style={styles.headerLabel}>Location</Text>
-          <Text style={styles.headerValue}>
-            {locationLabel ?? (location ? "Near you" : "Occidental College")}{" "}
-            <Text style={styles.headerChevron}>⌄</Text>
+        {/* Location shrinks (one line, …) so the right-hand button always fits. */}
+        <View style={styles.headerLeft}>
+          <View style={styles.headerLabelRow}>
+            <Text style={styles.headerLabel}>Location</Text>
+            {testArm && (
+              <Pressable onLongPress={cycleTestArm} delayLongPress={600} hitSlop={8}>
+                <Text style={styles.testTag}>Test {testArm.label}</Text>
+              </Pressable>
+            )}
+          </View>
+          <Pressable onPress={clearLocation} hitSlop={8}>
+            <Text style={styles.headerValue} numberOfLines={1}>
+              {locationLabel ?? (location ? "Near you" : "Occidental College")}{" "}
+              <Text style={styles.headerChevron}>⌄</Text>
+            </Text>
+          </Pressable>
+        </View>
+        <Pressable
+          onPress={() => setRecommendMeOpen(true)}
+          style={({ pressed }) => [styles.recommendMe, pressed && { opacity: 0.85 }]}
+        >
+          <Ionicons name="sparkles" size={14} color="#ffffff" />
+          <Text style={styles.recommendMeLabel} numberOfLines={1}>
+            Recommend me
           </Text>
         </Pressable>
       </View>
@@ -119,13 +184,26 @@ export function DiscoverScreen() {
         </Pressable>
       </View>
 
+      {oneTimeSummary && (
+        <View style={styles.oneTimeBanner}>
+          <Pressable style={{ flex: 1 }} onPress={() => setRecommendMeOpen(true)}>
+            <Text style={styles.oneTimeTitle}>Picks for this trip</Text>
+            <Text style={styles.oneTimeDetail}>{oneTimeSummary}</Text>
+          </Pressable>
+          <Pressable onPress={() => setOneTime(null)} hitSlop={10} style={styles.oneTimeClear}>
+            <Text style={styles.oneTimeClearLabel}>Back to my feed</Text>
+            <Ionicons name="close" size={14} color={colors.accent} />
+          </Pressable>
+        </View>
+      )}
+
       {visible === null ? (
         <ActivityIndicator color={colors.accent} style={styles.loader} />
       ) : (
         <FlatList
           data={visible}
           keyExtractor={(r) => r.shop.id}
-          contentContainerStyle={styles.list}
+          contentContainerStyle={[styles.list, testArm ? { paddingBottom: 190 } : null]}
           ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} />
@@ -153,6 +231,21 @@ export function DiscoverScreen() {
           )}
         />
       )}
+
+      {testArm && visible !== null && visible.length > 0 && variant && (
+        <FeedRatingBar feedKey={feedKey} armLabel={testArm.label} onSubmit={rateFeed} />
+      )}
+
+      <RecommendMeSheet
+        visible={recommendMeOpen}
+        initial={oneTime}
+        onClose={() => setRecommendMeOpen(false)}
+        onSubmit={(answers) => {
+          setRecommendMeOpen(false);
+          setRecs(null);
+          setOneTime(answers);
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -166,6 +259,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
+  headerLeft: { flex: 1, minWidth: 0, marginRight: spacing.sm },
+  headerLabelRow: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  testTag: {
+    fontFamily: fonts.medium,
+    fontSize: 11,
+    color: colors.accentPressed,
+    backgroundColor: colors.panel,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radii.pill,
+    overflow: "hidden",
+  },
+  recommendMe: {
+    flexShrink: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.accent,
+    borderRadius: radii.pill,
+    paddingHorizontal: spacing.md - 4,
+    paddingVertical: spacing.sm,
+  },
+  recommendMeLabel: { fontFamily: fonts.semibold, fontSize: 13, color: "#ffffff" },
+  oneTimeBanner: {
+    marginHorizontal: spacing.lg,
+    marginBottom: spacing.md,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: "#fdf4ee",
+    borderWidth: 1,
+    borderColor: colors.accentSoft,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+  },
+  oneTimeTitle: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
+  oneTimeDetail: { fontFamily: fonts.regular, fontSize: 12, color: colors.textMuted, marginTop: 2 },
+  oneTimeClear: { flexDirection: "row", alignItems: "center", gap: 4 },
+  oneTimeClearLabel: { fontFamily: fonts.medium, fontSize: 12, color: colors.accent },
   headerLabel: { fontFamily: fonts.regular, fontSize: 12, color: colors.textFaint },
   headerValue: { fontFamily: fonts.semibold, fontSize: 16, color: colors.text },
   headerChevron: { color: colors.accent },

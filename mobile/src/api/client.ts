@@ -124,6 +124,17 @@ export interface PreferencesInput {
   sweetness?: "not_sweet" | "a_little" | "sweet";
   /** false = only recommend places the user hasn't been to. */
   showVisited?: boolean;
+  parkingNeed?: "yes" | "sometimes" | "no";
+}
+
+/** "Recommend me" answers for one request — never saved to your preferences. */
+export interface OneTimeAnswers {
+  primaryUse?: PreferencesInput["primaryUse"];
+  maxDistanceMi?: number;
+  noisePref?: NonNullable<PreferencesInput["noisePref"]>;
+  workNeed?: NonNullable<PreferencesInput["workNeed"]>;
+  /** true = parking matters for this trip. */
+  driving?: boolean;
 }
 
 export interface ReviewInput {
@@ -178,18 +189,36 @@ export const api = {
     request<{ ok: true }>("PUT", "/preferences", prefs),
   /** Saved answers, used to pre-fill the quiz on a retake. 404 before onboarding. */
   getPreferences: () => request<{ preferences: PreferencesInput }>("GET", "/preferences"),
-  getRecommendations: (coords?: { lat: number; lng: number }) =>
-    request<{ variant: string; recommendations: Recommendation[] }>(
-      "POST",
-      "/recommendations",
-      coords ?? {},
-    ),
+  getRecommendations: (
+    coords?: { lat: number; lng: number },
+    opts: { variant?: string; oneTime?: OneTimeAnswers } = {},
+  ) =>
+    request<{ variant: string; recommendations: Recommendation[] }>("POST", "/recommendations", {
+      ...(coords ?? {}),
+      ...(opts.variant ? { variant: opts.variant } : {}),
+      ...(opts.oneTime ? { oneTime: opts.oneTime } : {}),
+    }),
   getShop: (id: string) => request<{ shop: Shop }>("GET", `/shops/${id}`),
   logInteraction: (
     shopId: string,
     type: "view" | "tap" | "save" | "dismiss",
     variant?: string,
-  ) => request<{ ok: true }>("POST", "/interactions", { shopId, type, variant }),
+    oneTime?: OneTimeAnswers,
+  ) =>
+    request<{ ok: true }>("POST", "/interactions", {
+      shopId,
+      type,
+      variant,
+      ...(oneTime ? { context: { oneTime } } : {}),
+    }),
+  /** User testing: "How well do these picks fit?" for the feed on screen. */
+  rateFeed: (body: {
+    variant: string;
+    rating: number;
+    comment?: string;
+    shopIds: string[];
+    oneTime?: OneTimeAnswers;
+  }) => request<{ ok: true }>("POST", "/feedback/feed-rating", body),
   getSavedShops: () => request<{ shops: Shop[] }>("GET", "/interactions/saved"),
   submitReview: (review: ReviewInput) => request<{ ok: true }>("POST", "/reviews", review),
   getMyReviews: () => request<{ reviews: MyReview[] }>("GET", "/reviews/mine"),

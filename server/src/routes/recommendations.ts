@@ -7,6 +7,7 @@ import {
   DEFAULT_EXPERIMENT,
   STRATEGIES,
 } from "../recommender/strategies";
+import { liveTrustStrategy, TEST_ARMS } from "../recommender/liveTrust";
 import { applyOneTime, prefsFromRow, PREFS_COLUMNS, type PrefsRow } from "../recommender/prefs";
 import type { InteractionRecord, ShopFeatures } from "../recommender/types";
 import { requireAuth, type AuthedRequest } from "../middleware/auth";
@@ -35,7 +36,9 @@ const bodySchema = z.object({
   lng: z.number().min(-180).max(180).optional(),
   /** Explicit strategy override for testing; normal traffic is bucketed
    * by the RECS_EXPERIMENT env split. */
-  variant: z.enum(Object.keys(STRATEGIES) as [string, ...string[]]).optional(),
+  variant: z
+    .enum([...new Set([...Object.keys(STRATEGIES), ...TEST_ARMS])] as [string, ...string[]])
+    .optional(),
   /** "Recommend me" answers for this request only — never saved to user_preferences. */
   oneTime: oneTimeSchema.optional(),
 });
@@ -115,9 +118,29 @@ recommendationsRouter.post(
       shopId: r.shop_id,
     }));
 
-    const strategy = variant
+    let strategy = variant
       ? STRATEGIES[variant] ?? BASELINE
       : assignVariant(userId, process.env.RECS_EXPERIMENT ?? DEFAULT_EXPERIMENT);
+
+    // User-testing arms (picked in the app's testing panel): CosRA / TECosRA
+    // need the whole user–shop graph plus everyone's onboarding answers.
+    if (variant === "cosra" || variant === "tecosra") {
+      const positiveRows = await query<{ user_id: string; shop_id: string }>(
+        "SELECT user_id, shop_id FROM interactions WHERE type IN ('tap', 'save', 'review')",
+      );
+      const userRows = await query<PrefsRow & { user_id: string }>(
+        `SELECT user_id, ${PREFS_COLUMNS} FROM user_preferences`,
+      );
+      strategy = liveTrustStrategy(variant, {
+        userId,
+        // The requester is scored with this request's prefs (including any one-time answers).
+        users: userRows.map((r) => ({
+          id: r.user_id,
+          prefs: r.user_id === userId ? prefs : prefsFromRow(r),
+        })),
+        positives: positiveRows.map((r) => ({ userId: r.user_id, shopId: r.shop_id })),
+      });
+    }
 
     const ranked = strategy.recommend({
       prefs,

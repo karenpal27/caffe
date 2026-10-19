@@ -5,10 +5,10 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
-import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { api } from "../api/client";
 import { PrimaryButton } from "../components/ui";
-import { useSession } from "../state/session";
+import { TEST_ARMS, useSession } from "../state/session";
 import { colors, fonts, radii, spacing } from "../theme";
 
 function Row({
@@ -45,7 +45,7 @@ function Row({
 }
 
 export function SettingsScreen() {
-  const { clearLocation, editPreferences, signOut } = useSession();
+  const { clearLocation, editPreferences, signOut, testVariant, setTestVariant } = useSession();
   const [feedback, setFeedback] = useState("");
   const [feedbackState, setFeedbackState] = useState<"idle" | "busy" | "sent" | "error">(
     "idle",
@@ -65,7 +65,7 @@ export function SettingsScreen() {
   };
 
   return (
-    <View style={styles.screen}>
+    <ScrollView style={styles.scroll} contentContainerStyle={styles.screen}>
       <View style={styles.group}>
         <Row
           icon="location-outline"
@@ -80,6 +80,39 @@ export function SettingsScreen() {
           hint="Update your drink, noise, wifi, food and travel preferences"
           onPress={editPreferences}
         />
+      </View>
+
+      {/* User testing — facilitator only. Pick which algorithm drives the
+          feed; participants see only the blind letter (A/B/C). */}
+      <View style={[styles.group, styles.feedbackGroup]}>
+        <Text style={styles.feedbackHeading}>User testing</Text>
+        <Text style={styles.feedbackHint}>
+          Choose the algorithm behind the home feed. While one is on, the feed asks
+          "How well do these picks fit you?" and every rating and tap is tagged with it.
+          Long-press the "Test" tag on the home feed to switch to the next one.
+        </Text>
+        <View style={styles.armList}>
+          <Pressable
+            onPress={() => setTestVariant(null)}
+            style={[styles.arm, testVariant === null && styles.armActive]}
+          >
+            <Text style={[styles.armLetter, testVariant === null && styles.armLetterActive]}>—</Text>
+            <Text style={styles.armName}>Off (normal app)</Text>
+          </Pressable>
+          {TEST_ARMS.map((arm) => {
+            const active = testVariant === arm.variant;
+            return (
+              <Pressable
+                key={arm.variant}
+                onPress={() => setTestVariant(arm.variant)}
+                style={[styles.arm, active && styles.armActive]}
+              >
+                <Text style={[styles.armLetter, active && styles.armLetterActive]}>{arm.label}</Text>
+                <Text style={styles.armName}>{arm.name}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
       </View>
 
       {/* Ideas & requests — lands in the founder dashboard, not the app */}
@@ -115,13 +148,14 @@ export function SettingsScreen() {
       <View style={styles.group}>
         <Row icon="log-out-outline" label="Log out" danger onPress={() => void signOut()} />
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  scroll: { flex: 1, backgroundColor: colors.background },
   screen: {
-    flex: 1,
+    flexGrow: 1,
     backgroundColor: colors.background,
     padding: spacing.lg,
     gap: spacing.md,
@@ -154,5 +188,19 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: colors.text,
   },
+  armList: { gap: spacing.xs },
+  arm: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.md,
+    padding: spacing.sm,
+    borderRadius: radii.sm,
+    borderWidth: 1,
+    borderColor: colors.track,
+  },
+  armActive: { borderColor: colors.accent, backgroundColor: "#fdf4ee" },
+  armLetter: { fontFamily: fonts.bold, fontSize: 15, color: colors.textMuted, width: 18, textAlign: "center" },
+  armLetterActive: { color: colors.accent },
+  armName: { fontFamily: fonts.medium, fontSize: 14, color: colors.text },
   feedbackError: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
 });

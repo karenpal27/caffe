@@ -7,3 +7,5 @@ dist/
 *.log
 __pycache__/
 data/mock_users/out/sim/
+# Real participant data from user testing — never commit
+data/user_testing/

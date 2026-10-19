@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { api } from "../api/client";
+import * as SecureStore from "expo-secure-store";
 import { clearTokens, getAccessToken, setTokens } from "../lib/secureStore";
 import type { Coordinates } from "../lib/location";
 
@@ -32,7 +33,20 @@ interface SessionState {
    * show the picker instead of silently re-resolving GPS. */
   locationPickerRequested: boolean;
   signOut: () => Promise<void>;
+  /** User testing: the algorithm the facilitator picked in Settings, or null
+   * for the normal app. Survives reloads and sign-outs (next participant). */
+  testVariant: TestVariant | null;
+  setTestVariant: (v: TestVariant | null) => void;
 }
+
+/** Blind labels shown to participants; the server names behind them. */
+export const TEST_ARMS = [
+  { variant: "baseline", label: "A", name: "Hybrid (content + collaborative)" },
+  { variant: "cosra", label: "B", name: "CosRA" },
+  { variant: "tecosra", label: "C", name: "TECosRA (derived trust)" },
+] as const;
+export type TestVariant = (typeof TEST_ARMS)[number]["variant"];
+const TEST_VARIANT_KEY = "caffe.testVariant";
 
 const SessionContext = createContext<SessionState | null>(null);
 
@@ -80,6 +94,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setLocationPickerRequested(true);
   }, []);
 
+  const [testVariant, setTestVariantState] = useState<TestVariant | null>(null);
+  useEffect(() => {
+    SecureStore.getItemAsync(TEST_VARIANT_KEY)
+      .then((v) => {
+        if (TEST_ARMS.some((a) => a.variant === v)) setTestVariantState(v as TestVariant);
+      })
+      .catch(() => {});
+  }, []);
+  const setTestVariant = useCallback((v: TestVariant | null) => {
+    setTestVariantState(v);
+    void (v
+      ? SecureStore.setItemAsync(TEST_VARIANT_KEY, v)
+      : SecureStore.deleteItemAsync(TEST_VARIANT_KEY)
+    ).catch(() => {});
+  }, []);
+
   const signOut = useCallback(async () => {
     await clearTokens();
     setLocationState(null);
@@ -99,8 +129,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       clearLocation,
       locationPickerRequested,
       signOut,
+      testVariant,
+      setTestVariant,
     }),
-    [phase, location, signIn, completeOnboarding, editPreferences, isRetake, setLocation, locationLabel, clearLocation, locationPickerRequested, signOut],
+    [phase, location, signIn, completeOnboarding, editPreferences, isRetake, setLocation, locationLabel, clearLocation, locationPickerRequested, signOut, testVariant, setTestVariant],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
