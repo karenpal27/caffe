@@ -3,21 +3,15 @@
  * (design-reference/screenshots/home-feed.png): big image, name + meta,
  * star line, then the transparency chip. Copy comes from the API only.
  *
- * Images are PLACEHOLDERS (coffee-tagged stock, deterministic per shop)
- * until the Google Places integration lands and provides real photos.
+ * Images are bundled local photos (assets/shops, see `npm run photos`),
+ * with a branded fallback tile for shops that don't have one yet.
  */
 
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { Recommendation } from "../api/client";
 import { colors, fonts, radii, spacing } from "../theme";
 import { RecommendationReason } from "./RecommendationReason";
-
-export function placeholderPhoto(shopId: string): string {
-  // Deterministic per shop so the same shop always shows the same photo.
-  let hash = 0;
-  for (const ch of shopId) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return `https://loremflickr.com/640/420/coffee,cafe?lock=${hash % 1000}`;
-}
+import { ShopPhoto } from "./ShopPhoto";
 
 export function ShopCard({
   recommendation,
@@ -36,7 +30,7 @@ export function ShopCard({
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
       <View>
-        <Image source={{ uri: placeholderPhoto(shop.id) }} style={styles.photo} />
+        <ShopPhoto name={shop.name} style={styles.photo} />
         <Pressable onPress={onSave} hitSlop={8} style={styles.saveOverlay}>
           <Text style={[styles.saveIcon, saved && styles.saveIconActive]}>
             {saved ? "♥" : "♡"}

@@ -11,14 +11,13 @@ import { useFocusEffect } from "@react-navigation/native";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { api, type CityShop } from "../api/client";
-import { placeholderPhoto } from "../components/ShopCard";
+import { ShopPhoto } from "../components/ShopPhoto";
 import { colors, fonts, radii, spacing } from "../theme";
 import type { RootStackParamList, TabParamList } from "../navigation";
 
@@ -72,7 +71,7 @@ export function CityCollectionScreen() {
               style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
               onPress={() => openReview(item)}
             >
-              <Image source={{ uri: placeholderPhoto(item.id) }} style={styles.thumb} />
+              <ShopPhoto name={item.name} style={styles.thumb} compact />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name} numberOfLines={1}>
                   {item.name}

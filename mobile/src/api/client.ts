@@ -160,6 +160,8 @@ export interface MyReview {
 export interface FeedReview extends Omit<MyReview, "shop_id"> {
   shop_id: string;
   reviewer: string;
+  /** Example review from a sample account (npm run seed:samples), labeled in the feed. */
+  is_sample?: boolean;
 }
 
 /** Passport auto-collection: one card per city. */

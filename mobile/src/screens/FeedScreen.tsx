@@ -67,7 +67,14 @@ export function FeedScreen() {
                     @{item.reviewer} <Text style={styles.headerMuted}>rated</Text>{" "}
                     {item.shop_name}
                   </Text>
-                  <Text style={styles.time}>{timeAgo(item.updated_at)}</Text>
+                  <View style={styles.timeRow}>
+                    <Text style={styles.time}>{timeAgo(item.updated_at)}</Text>
+                    {item.is_sample && (
+                      <View style={styles.samplePill}>
+                        <Text style={styles.sampleText}>Sample</Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
                 <Text style={styles.rating}>☕ {item.rating}/10</Text>
               </View>
@@ -122,6 +129,14 @@ const styles = StyleSheet.create({
   reviewer: { fontFamily: fonts.semibold, fontSize: 14, color: colors.text },
   headerMuted: { fontFamily: fonts.regular, color: colors.textMuted },
   time: { fontFamily: fonts.regular, fontSize: 12, color: colors.textFaint },
+  timeRow: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
+  samplePill: {
+    backgroundColor: colors.panel,
+    borderRadius: radii.pill,
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+  },
+  sampleText: { fontFamily: fonts.medium, fontSize: 10, color: colors.textSecondary },
   rating: { fontFamily: fonts.semibold, fontSize: 14, color: colors.accent },
   photo: { width: "100%", height: 180, borderRadius: radii.sm, backgroundColor: colors.track },
   order: { fontFamily: fonts.medium, fontSize: 13, color: colors.textSecondary },

@@ -8,7 +8,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import * as Haptics from "expo-haptics";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, ApiError, type OneTimeAnswers, type Recommendation } from "../api/client";
+import { AreaPickerSheet } from "../components/AreaPickerSheet";
 import { FeedRatingBar } from "../components/FeedRatingBar";
 import { RecommendMeSheet } from "../components/RecommendMeSheet";
 import { ShopCard } from "../components/ShopCard";
@@ -32,7 +33,7 @@ import type { RootStackParamList } from "../navigation";
 export function DiscoverScreen() {
   const navigation =
     useNavigation<NativeStackNavigationProp<RootStackParamList, "Discover">>();
-  const { location, locationLabel, clearLocation, signOut, testVariant, setTestVariant } =
+  const { location, locationLabel, setLocation, signOut, testVariant, setTestVariant } =
     useSession();
   const testArm = TEST_ARMS.find((a) => a.variant === testVariant) ?? null;
   const [recs, setRecs] = useState<Recommendation[] | null>(null);
@@ -47,20 +48,28 @@ export function DiscoverScreen() {
   // "Recommend me": answers for this trip only (null = the normal feed).
   const [oneTime, setOneTime] = useState<OneTimeAnswers | null>(null);
   const [recommendMeOpen, setRecommendMeOpen] = useState(false);
+  const [areaOpen, setAreaOpen] = useState(false);
   // Bumps on every loaded feed so the satisfaction question resets.
   const [feedKey, setFeedKey] = useState(0);
 
+  // Only the newest request may update the feed (fast area switches can
+  // otherwise let an older, slower response overwrite the new area).
+  const requestSeq = useRef(0);
+
   const load = useCallback(async () => {
+    const seq = ++requestSeq.current;
     setError(null);
     try {
       const res = await api.getRecommendations(location ?? undefined, {
         variant: testVariant ?? undefined,
         oneTime: oneTime ?? undefined,
       });
+      if (seq !== requestSeq.current) return;
       setRecs(res.recommendations);
       setVariant(res.variant);
       setFeedKey((k) => k + 1);
     } catch (e) {
+      if (seq !== requestSeq.current) return;
       if (e instanceof ApiError && e.status === 401) await signOut();
       else setError("Couldn't load recommendations. Pull to retry.");
     }
@@ -148,7 +157,7 @@ export function DiscoverScreen() {
               </Pressable>
             )}
           </View>
-          <Pressable onPress={clearLocation} hitSlop={8}>
+          <Pressable onPress={() => setAreaOpen(true)} hitSlop={8}>
             <Text style={styles.headerValue} numberOfLines={1}>
               {locationLabel ?? (location ? "Near you" : "Occidental College")}{" "}
               <Text style={styles.headerChevron}>⌄</Text>
@@ -217,7 +226,7 @@ export function DiscoverScreen() {
                 {error ??
                   "Caffe doesn't know any shops within your radius of this spot. Try a different area, or check back as we add more cities."}
               </Text>
-              <PrimaryButton title="Change area" onPress={clearLocation} />
+              <PrimaryButton title="Change area" onPress={() => setAreaOpen(true)} />
             </View>
           }
           renderItem={({ item }) => (
@@ -235,6 +244,18 @@ export function DiscoverScreen() {
       {testArm && visible !== null && visible.length > 0 && variant && (
         <FeedRatingBar feedKey={feedKey} armLabel={testArm.label} onSubmit={rateFeed} />
       )}
+
+      <AreaPickerSheet
+        visible={areaOpen}
+        currentLabel={locationLabel}
+        onClose={() => setAreaOpen(false)}
+        onPick={(coords, label) => {
+          setAreaOpen(false);
+          if (label === locationLabel && coords.lat === location?.lat && coords.lng === location?.lng) return;
+          setRecs(null); // show the spinner, not the old area's shops
+          setLocation(coords, label);
+        }}
+      />
 
       <RecommendMeSheet
         visible={recommendMeOpen}

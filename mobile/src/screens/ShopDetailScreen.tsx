@@ -7,6 +7,7 @@
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { RecommendationReason } from "../components/RecommendationReason";
+import { ShopPhoto } from "../components/ShopPhoto";
 import { PrimaryButton } from "../components/ui";
 import { colors, fonts, radii, spacing } from "../theme";
 import type { RootStackParamList } from "../navigation";
@@ -27,6 +28,7 @@ export function ShopDetailScreen({ route, navigation }: Props) {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+      <ShopPhoto name={shop.name} style={styles.hero} />
       <Text style={styles.name}>{shop.name}</Text>
       <Text style={styles.meta}>
         ★ {Number(shop.rating).toFixed(1)} ({shop.ratingCount ?? shop.rating_count} reviews)
@@ -77,6 +79,7 @@ export function ShopDetailScreen({ route, navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  hero: { width: "100%", height: 200, borderRadius: radii.md, backgroundColor: colors.track },
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.md },
   name: { fontFamily: fonts.semibold, fontSize: 24, color: colors.text },

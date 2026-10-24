@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# Original, full-size shop photos (npm run photos makes the small copies)
+assets/shops/incoming/

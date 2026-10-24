@@ -11,6 +11,7 @@
     "start": "node dist/index.js",
     "migrate": "node-pg-migrate -m src/db/migrations up",
     "seed": "tsx src/seeds/loadCatalog.ts",
+    "seed:samples": "tsx src/seeds/sampleReviews.ts",
     "test": "vitest run",
     "metrics": "tsx scripts/metrics.ts",
     "testing:summary": "tsx scripts/user-testing.ts",

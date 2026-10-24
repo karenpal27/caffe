@@ -112,12 +112,14 @@ reviewsRouter.get("/mine", requireAuth, async (req: AuthedRequest, res) => {
 
 /**
  * Community feed (the chat/feed tab): recent reviews across all users,
- * shown under public usernames (emails stay private, §8).
+ * shown under public usernames (emails stay private, §8). Reviews from
+ * sample accounts (npm run seed:samples) carry is_sample so the app labels them.
  */
 reviewsRouter.get("/recent", requireAuth, async (_req: AuthedRequest, res) => {
   const rows = await query(
     `SELECT r.shop_id, r.rating, r.order_text, r.note, r.visited_at, r.photo_url,
-            r.updated_at, s.name AS shop_name, u.username AS reviewer
+            r.updated_at, s.name AS shop_name, u.username AS reviewer,
+            u.is_sample
      FROM reviews r
      JOIN shops s ON s.id = r.shop_id
      JOIN users u ON u.id = r.user_id
