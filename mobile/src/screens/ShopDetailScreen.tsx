@@ -28,7 +28,7 @@ export function ShopDetailScreen({ route, navigation }: Props) {
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
-      <ShopPhoto name={shop.name} style={styles.hero} />
+      <ShopPhoto name={shop.name} shopId={shop.id} style={styles.hero} linkCredit />
       <Text style={styles.name}>{shop.name}</Text>
       <Text style={styles.meta}>
         ★ {Number(shop.rating).toFixed(1)} ({shop.ratingCount ?? shop.rating_count} reviews)

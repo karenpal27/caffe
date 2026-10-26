@@ -4,7 +4,7 @@ import express, { Router, type Request, type Response, type NextFunction } from 
 import rateLimit from "express-rate-limit";
 import { env } from "../config/env";
 import { getMetrics } from "../metrics";
-import { getUserTestingSummary } from "../userTesting";
+import { getRatingRows, getUserTestingSummary } from "../userTesting";
 
 /**
  * Founder-only surface. Never referenced by the mobile app.
@@ -56,9 +56,14 @@ adminRouter.get("/metrics", requireAdminToken, async (req, res) => {
   res.json(await getMetrics(range));
 });
 
-/** Satisfaction + engagement per algorithm variant (user testing). */
+/**
+ * Satisfaction + engagement per algorithm variant (user testing), plus every
+ * feed rating (pseudonymous participant id, no emails) for the comments list.
+ */
 adminRouter.get("/user-testing", requireAdminToken, async (_req, res) => {
-  res.json({ variants: await getUserTestingSummary() });
+  const [variants, rows] = await Promise.all([getUserTestingSummary(), getRatingRows()]);
+  const ratings = rows.map(({ shop_ids, ...r }) => ({ ...r, shops_shown: shop_ids.length }));
+  res.json({ variants, ratings });
 });
 
 // The dashboard page itself (no data baked in — everything loads via the

@@ -104,6 +104,23 @@ td.num { font-weight:600; }
 .refresh-btn { padding:5px 14px; font-size:12.5px; border-radius:999px; }
 .lock-btn { font:inherit; font-size:12px; background:none; border:none; color:var(--muted); cursor:pointer; text-decoration:underline; }
 [hidden] { display:none !important; }
+
+/* User testing */
+.ut-head { display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; }
+.ut-head .csv-btn { margin-left:auto; }
+.csv-btn { font:inherit; font-size:12px; font-weight:600; color:var(--accent); background:none; border:1px solid var(--accent-soft); border-radius:999px; padding:4px 12px; cursor:pointer; }
+.csv-btn:disabled { opacity:0.4; cursor:default; }
+#ut-fit { display:flex; flex-direction:column; gap:8px; }
+.fit-row { display:grid; grid-template-columns:130px 1fr 92px; gap:10px; align-items:center; }
+.fit-val { font-size:12.5px; font-weight:600; font-variant-numeric:tabular-nums; text-align:right; }
+.fit-val small { font-weight:400; color:var(--muted); }
+.dist { display:flex; height:10px; width:110px; border-radius:999px; overflow:hidden; background:var(--track); }
+.dist span { display:block; height:100%; }
+.d1 { background:#c9584a; } .d2 { background:#d9925f; } .d3 { background:#c8b48a; } .d4 { background:#8fb57a; } .d5 { background:var(--good); }
+.dist-legend { display:flex; gap:10px; flex-wrap:wrap; font-size:11.5px; color:var(--muted); }
+.dist-legend i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+.card h3 { margin:6px 0 0; font-size:13px; font-weight:600; }
+.tag { font-size:10.5px; font-weight:600; color:var(--ink-2); background:var(--track); border-radius:999px; padding:1px 8px; margin-left:6px; }
 </style>
 </head>
 <body>
@@ -134,6 +151,26 @@ td.num { font-weight:600; }
   </div>
 
   <section class="tiles" id="tiles" aria-label="Health metrics"></section>
+
+  <section class="card" aria-label="User testing">
+    <div class="ut-head">
+      <h2>User testing: how well each algorithm's picks fit <span class="muted">· all time</span></h2>
+      <button class="csv-btn" id="ut-csv" disabled>Download ratings CSV</button>
+    </div>
+    <div id="ut-fit"></div>
+    <div class="table-scroll"><table>
+      <thead><tr>
+        <th>Algorithm</th><th class="num">Ratings</th><th class="num">Participants</th><th>1★ → 5★</th>
+        <th class="num">Taps</th><th class="num">Saves</th><th class="num">Dismisses</th>
+        <th class="num">Saves / tap</th><th class="num">Dismiss share</th>
+      </tr></thead>
+      <tbody id="ut-body"></tbody>
+    </table></div>
+    <div class="dist-legend"><span><i class="d1"></i>1 not at all</span><span><i class="d2"></i>2</span><span><i class="d3"></i>3</span><span><i class="d4"></i>4</span><span><i class="d5"></i>5 perfectly</span></div>
+    <p class="note" id="ut-note"></p>
+    <h3>Participant comments</h3>
+    <ul class="fb-list" id="ut-comments"></ul>
+  </section>
 
   <div class="grid2">
     <section class="card">
@@ -191,6 +228,15 @@ td.num { font-weight:600; }
   let timer = null;
   let lastData = null;
   let shopSort = "saves";
+  let utRatings = [];
+
+  const ALGOS = [
+    ["baseline", "A · Hybrid"],
+    ["cosra", "B · CosRA"],
+    ["tecosra", "C · TECosRA"],
+  ];
+  const algoLabel = (v) => (ALGOS.find(([k]) => k === v) || [v, v])[1];
+  const pct = (num, den) => den === 0 ? "—" : `${Math.round(100 * num / den)}%`;
 
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) =>
     ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]));
@@ -248,6 +294,81 @@ td.num { font-weight:600; }
       </li>`).join("") || '<li class="fb-item"><p class="fb-msg muted">No feedback yet.</p></li>';
   }
 
+  function renderUserTesting(d) {
+    utRatings = d.ratings || [];
+    const byKey = new Map((d.variants || []).map((v) => [v.variant, v]));
+    // Always show the three study algorithms, plus anything else that has data.
+    const keys = [...ALGOS.map(([k]) => k), ...[...byKey.keys()].filter((k) => !ALGOS.some(([a]) => a === k))];
+    const rows = keys.map((k) => byKey.get(k) || { variant: k, ratings: 0, raters: 0, meanRating: null, distribution: [0,0,0,0,0], taps: 0, saves: 0, dismisses: 0 });
+
+    $("ut-fit").innerHTML = rows.map((v) => {
+      const mean = v.meanRating;
+      const w = mean === null ? 0 : Math.round(100 * mean / 5);
+      return `<div class="fit-row" title="${esc(algoLabel(v.variant))}: mean fit ${mean ?? "no ratings"}">
+        <span class="bar-label" style="text-transform:none">${esc(algoLabel(v.variant))}</span>
+        <span class="bar-track"><span class="bar-fill" style="width:${w}%;${mean === null ? "min-width:0" : ""}"></span></span>
+        <span class="fit-val">${mean === null ? '<small>no ratings</small>' : `${mean.toFixed(2)} <small>/ 5</small>`}</span>
+      </div>`;
+    }).join("");
+
+    $("ut-body").innerHTML = rows.map((v) => {
+      const total = v.distribution.reduce((a, b) => a + b, 0);
+      const dist = total === 0 ? '<span class="muted">—</span>' :
+        `<span class="dist" title="${v.distribution.map((n, i) => `${i + 1}★ ${n}`).join(", ")}">${
+          v.distribution.map((n, i) => n ? `<span class="d${i + 1}" style="width:${100 * n / total}%"></span>` : "").join("")}</span>`;
+      const actions = v.taps + v.saves + v.dismisses;
+      return `<tr>
+        <td>${esc(algoLabel(v.variant))}</td>
+        <td class="num">${v.ratings}</td><td class="num">${v.raters}</td><td>${dist}</td>
+        <td class="num">${v.taps}</td><td class="num">${v.saves}</td><td class="num">${v.dismisses}</td>
+        <td class="num">${pct(v.saves, v.taps)}</td><td class="num">${pct(v.dismisses, actions)}</td>
+      </tr>`;
+    }).join("");
+
+    const participants = new Set(utRatings.map((r) => r.participant)).size;
+    $("ut-note").textContent =
+      `${utRatings.length} feed rating${utRatings.length === 1 ? "" : "s"} from ${participants} participant${participants === 1 ? "" : "s"}. ` +
+      "Mean fit = average answer to “How well do these picks fit?” (1–5). " +
+      "Saves / tap = saves ÷ taps; dismiss share = dismisses ÷ all taps, saves and dismisses. " +
+      (participants < 5 ? "Small sample: read these as descriptive, not as one algorithm beating another." : "Differences are descriptive unless you run a significance test.");
+
+    const withComments = utRatings.filter((r) => r.comment && r.comment.trim()).slice().reverse();
+    $("ut-comments").innerHTML = withComments.map((r) => `
+      <li class="fb-item">
+        <div class="fb-head">
+          <span class="fb-user">${esc(algoLabel(r.variant))} · ${"★".repeat(r.rating)}${"☆".repeat(5 - r.rating)}${r.one_time ? '<span class="tag">Recommend me</span>' : ""}</span>
+          <span class="fb-date">${esc(r.participant)} · ${esc(String(r.created_at).slice(0, 16))}</span>
+        </div>
+        <p class="fb-msg">${esc(r.comment)}</p>
+      </li>`).join("") || '<li class="fb-item"><p class="fb-msg muted">No comments yet.</p></li>';
+
+    $("ut-csv").disabled = utRatings.length === 0;
+  }
+
+  function downloadRatingsCsv() {
+    const cols = ["created_at", "participant", "variant", "rating", "comment", "one_time", "shops_shown"];
+    const cell = (v) => {
+      const s = v === null || v === undefined ? "" : String(v);
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const csv = [cols.join(","), ...utRatings.map((r) => cols.map((c) => cell(c === "variant" ? algoLabel(r[c]) : r[c])).join(","))].join("\n") + "\n";
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    a.download = `caffe-user-testing-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
+  async function loadUserTesting(headers) {
+    try {
+      const res = await fetch("./user-testing", { headers });
+      if (!res.ok) throw new Error(String(res.status));
+      renderUserTesting(await res.json());
+    } catch {
+      $("ut-note").textContent = "Couldn't load user-testing data — try Refresh now.";
+    }
+  }
+
   function renderShops() {
     if (!lastData) return;
     const rows = [...lastData.topShops].sort((a, b) => +b[shopSort] - +a[shopSort]);
@@ -268,6 +389,7 @@ td.num { font-weight:600; }
       if (res.status === 503) { lock("ADMIN_TOKEN isn't set on the server."); return; }
       if (!res.ok) throw new Error(String(res.status));
       render(await res.json());
+      await loadUserTesting(headers);
       $("gate").hidden = true;
       $("app").hidden = false;
     } catch {
@@ -299,6 +421,7 @@ td.num { font-weight:600; }
   });
   $("token-input").addEventListener("keydown", (e) => { if (e.key === "Enter") $("token-save").click(); });
   $("refresh").addEventListener("click", load);
+  $("ut-csv").addEventListener("click", downloadRatingsCsv);
   $("lock").addEventListener("click", () => lock());
   document.querySelectorAll(".range-btn").forEach((b) => b.addEventListener("click", () => {
     range = b.dataset.range;

@@ -86,6 +86,13 @@ export interface Shop {
   attrs: string[];
 }
 
+export interface GooglePhoto {
+  /** Short-lived image URL from Google. Not stored anywhere. */
+  photoUri: string;
+  authorName: string | null;
+  authorUri: string | null;
+}
+
 export interface Recommendation {
   shop: Shop & { rating: number; ratingCount: number };
   score: number;
@@ -201,6 +208,8 @@ export const api = {
       ...(opts.oneTime ? { oneTime: opts.oneTime } : {}),
     }),
   getShop: (id: string) => request<{ shop: Shop }>("GET", `/shops/${id}`),
+  /** Live Google photo + the credit that must be shown with it (404 = none). */
+  getShopPhoto: (id: string) => request<GooglePhoto>("GET", `/shops/${id}/photo`),
   logInteraction: (
     shopId: string,
     type: "view" | "tap" | "save" | "dismiss",

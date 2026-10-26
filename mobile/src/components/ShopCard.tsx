@@ -3,8 +3,8 @@
  * (design-reference/screenshots/home-feed.png): big image, name + meta,
  * star line, then the transparency chip. Copy comes from the API only.
  *
- * Images are bundled local photos (assets/shops, see `npm run photos`),
- * with a branded fallback tile for shops that don't have one yet.
+ * Images: your bundled photo, else a live Google photo with its credit,
+ * else a branded tile (components/ShopPhoto.tsx).
  */
 
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -30,7 +30,7 @@ export function ShopCard({
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}>
       <View>
-        <ShopPhoto name={shop.name} style={styles.photo} />
+        <ShopPhoto name={shop.name} shopId={shop.id} style={styles.photo} />
         <Pressable onPress={onSave} hitSlop={8} style={styles.saveOverlay}>
           <Text style={[styles.saveIcon, saved && styles.saveIconActive]}>
             {saved ? "♥" : "♡"}
