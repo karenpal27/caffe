@@ -10,7 +10,7 @@ import path from "node:path";
 import { pool } from "../src/db/pool";
 import { getRatingRows, getUserTestingSummary } from "../src/userTesting";
 
-const LABEL: Record<string, string> = { baseline: "A · Hybrid", cosra: "B · CosRA", tecosra: "C · TECosRA" };
+const LABEL: Record<string, string> = { baseline: "A · Hybrid", cosra: "B · CosRA", tecosra: "C · TECosRA", tecosra_explained: "D · TECosRA + taste explanations" };
 
 function csvCell(v: unknown): string {
   const s = Array.isArray(v) ? v.join(" ") : v === null || v === undefined ? "" : String(v);

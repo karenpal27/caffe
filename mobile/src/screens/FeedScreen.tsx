@@ -4,6 +4,8 @@
  * Reviewer identities are masked server-side (emails are PII).
  */
 
+import { ReviewExtras } from "../components/ReviewExtras";
+import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
@@ -24,6 +26,18 @@ function timeAgo(iso: string): string {
   const hours = Math.round(mins / 60);
   if (hours < 24) return `${hours}h ago`;
   return `${Math.round(hours / 24)}d ago`;
+}
+
+/**
+ * Sample reviews have no real photos. About half of them show a labeled
+ * placeholder instead, so participants see what a review with a photo
+ * looks like. Picked by a stable hash so the same reviews always get one.
+ */
+function samplePhotoPlaceholder(r: FeedReview): boolean {
+  if (!r.is_sample || r.photo_url) return false;
+  let h = 0;
+  for (const ch of r.shop_id + r.reviewer) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  return (h >>> 0) % 2 === 0;
 }
 
 export function FeedScreen() {
@@ -81,9 +95,17 @@ export function FeedScreen() {
               {item.photo_url && (
                 <Image source={{ uri: photoUri(item.photo_url) }} style={styles.photo} />
               )}
-              {item.order_text && (
-                <Text style={styles.order}>Ordered: {item.order_text}</Text>
+              {samplePhotoPlaceholder(item) && (
+                <View
+                  style={[styles.photo, styles.photoPlaceholder]}
+                  accessibilityLabel="Photo attached (sample placeholder)"
+                >
+                  <Ionicons name="image-outline" size={30} color={colors.textMuted} />
+                  <Text style={styles.photoPlaceholderTitle}>Photo attached</Text>
+                  <Text style={styles.photoPlaceholderNote}>Sample review placeholder</Text>
+                </View>
               )}
+              <ReviewExtras items={item.items} orderText={item.order_text} amenities={item.amenities} />
               {item.note && <Text style={styles.note}>{item.note}</Text>}
             </View>
           )}
@@ -139,6 +161,14 @@ const styles = StyleSheet.create({
   sampleText: { fontFamily: fonts.medium, fontSize: 10, color: colors.textSecondary },
   rating: { fontFamily: fonts.semibold, fontSize: 14, color: colors.accent },
   photo: { width: "100%", height: 180, borderRadius: radii.sm, backgroundColor: colors.track },
+  photoPlaceholder: {
+    backgroundColor: colors.panel,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+  },
+  photoPlaceholderTitle: { fontFamily: fonts.semibold, fontSize: 13, color: colors.textSecondary },
+  photoPlaceholderNote: { fontFamily: fonts.regular, fontSize: 11, color: colors.textFaint },
   order: { fontFamily: fonts.medium, fontSize: 13, color: colors.textSecondary },
   note: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted, lineHeight: 19 },
 });

@@ -188,7 +188,7 @@ describe("transparency layer", () => {
     expect(ranked.length).toBeGreaterThan(0);
     for (const r of ranked) {
       expect(r.reason.length).toBeGreaterThan(10);
-      expect(["getting_to_know_you", "high"]).toContain(r.confidence);
+      expect(["getting_to_know_you", "learning", "fairly_confident", "high"]).toContain(r.confidence);
       expect(r.contributions).toBeDefined();
     }
   });

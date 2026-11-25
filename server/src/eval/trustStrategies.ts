@@ -37,12 +37,19 @@ export interface TrustUser {
 const ZERO: Contributions = { content: 0, collab: 0, quality: 0, context: 0, distanceGate: 0 };
 
 /** Onboarding answers compared for trust; v2 answers count only when both users gave them. */
-const AGREEMENT_FIELDS = ["brewPref", "primaryUse", "priceTolerance", "needsWifiOutlets",
+const AGREEMENT_FIELDS = ["primaryUse", "priceTolerance", "needsWifiOutlets",
   "noisePref", "foodPref", "sweetness", "transport", "parkingNeed"] as const;
 
+/** Drinks agree when the two users picked at least one drink in common. */
+function drinksAgree(a: UserPrefs, b: UserPrefs): boolean {
+  const da = a.brewPrefs && a.brewPrefs.length > 0 ? a.brewPrefs : [a.brewPref];
+  const db = b.brewPrefs && b.brewPrefs.length > 0 ? b.brewPrefs : [b.brewPref];
+  return da.some((d) => db.includes(d));
+}
+
 function prefAgreement(a: UserPrefs, b: UserPrefs): number {
-  let same = 0;
-  let asked = 0;
+  let same = drinksAgree(a, b) ? 1 : 0;
+  let asked = 1;
   for (const f of AGREEMENT_FIELDS) {
     if (a[f] === undefined || b[f] === undefined) continue;
     asked++;

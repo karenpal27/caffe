@@ -12,7 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { api, type PreferencesInput } from "../api/client";
+import { ALL_DRINKS, api, type DrinkChoice, type PreferencesInput, type RankableFactor } from "../api/client";
 import { ChipRow, PrimaryButton, SegmentedToggle } from "../components/ui";
 import { useSession } from "../state/session";
 import { colors, fonts, spacing } from "../theme";
@@ -25,6 +25,7 @@ type Transport = NonNullable<PreferencesInput["transport"]>;
 type Food = NonNullable<PreferencesInput["foodPref"]>;
 type Sweetness = NonNullable<PreferencesInput["sweetness"]>;
 type Parking = NonNullable<PreferencesInput["parkingNeed"]>;
+type Seating = NonNullable<PreferencesInput["seatingPref"]>;
 
 /** Plain-language meaning of each answer, shown under the choice. */
 const SWEETNESS_HINT: Record<Sweetness, string> = {
@@ -38,7 +39,31 @@ const PRICE_HINT: Record<PreferencesInput["priceTolerance"], string> = {
   $$$: "Happy to pay more for specialty or signature drinks.",
 };
 
-const STEPS = ["Your drinks", "Your spot", "Getting there"] as const;
+const STEPS = ["Your drinks", "Your spot", "Getting there", "What matters most"] as const;
+
+/** Rankable factors, in the order shown before the user moves anything. */
+const FACTOR_LABELS: Record<RankableFactor, string> = {
+  drink: "What I drink",
+  purpose: "Why I'm going (study, hang out, grab & go)",
+  noise: "Noise level",
+  work: "Wifi & outlets",
+  food: "Food",
+  sweetness: "Sweetness",
+  price: "Price",
+  distance: "Distance",
+  parking: "Parking",
+  seating: "Seating (inside or outside)",
+};
+const DEFAULT_ORDER: RankableFactor[] = ["drink", "purpose", "noise", "work", "distance", "price", "food", "seating", "sweetness", "parking"];
+
+const DRINK_OPTIONS: { value: DrinkChoice; label: string }[] = [
+  { value: "espresso", label: "Espresso" },
+  { value: "pour_over_filter", label: "Pour-over" },
+  { value: "milk_based", label: "Milk drinks" },
+  { value: "matcha", label: "Matcha" },
+  { value: "tea", label: "Tea" },
+  { value: "non_caffeinated", label: "Non-caffeinated" },
+];
 
 /** Rough door-to-door speeds, only to make the distance slider easier to picture. */
 const MINUTES_PER_MILE: Partial<Record<Transport, { perMile: number; verb: string }>> = {
@@ -62,7 +87,11 @@ const normalizeBrew = (b: Brew): Brew => (b === "matcha_tea" ? "matcha" : b === 
 
 export function OnboardingScreen() {
   const { completeOnboarding, isRetake } = useSession();
-  const [brewPref, setBrewPref] = useState<Brew>("espresso");
+  // Multi-select (onboarding v3). All six = "All".
+  const [drinks, setDrinks] = useState<DrinkChoice[]>(["espresso"]);
+  // Optional ranking: null = not answered yet, false = skipped, true = ranking.
+  const [ranking, setRanking] = useState<boolean | null>(null);
+  const [order, setOrder] = useState<RankableFactor[]>(DEFAULT_ORDER);
   const [primaryUse, setPrimaryUse] = useState<PreferencesInput["primaryUse"]>("focus_work");
   const [priceTolerance, setPriceTolerance] = useState<PreferencesInput["priceTolerance"]>("$$");
   const [maxDistanceMi, setMaxDistanceMi] = useState(15);
@@ -72,6 +101,7 @@ export function OnboardingScreen() {
   const [foodPref, setFoodPref] = useState<Food>("any");
   const [sweetness, setSweetness] = useState<Sweetness>("a_little");
   const [parkingNeed, setParkingNeed] = useState<Parking>("no");
+  const [seatingPref, setSeatingPref] = useState<Seating>("either");
   const [dietary, setDietary] = useState<Dietary[]>([]);
   const [onlyNew, setOnlyNew] = useState(false);
   const [step, setStep] = useState(0);
@@ -86,7 +116,17 @@ export function OnboardingScreen() {
       .getPreferences()
       .then(({ preferences: p }) => {
         if (!active) return;
-        setBrewPref(normalizeBrew(p.brewPref));
+        const saved = (p.brewPrefs && p.brewPrefs.length > 0 ? p.brewPrefs : [normalizeBrew(p.brewPref)]).filter(
+          (d): d is DrinkChoice => (ALL_DRINKS as string[]).includes(d),
+        );
+        if (saved.length > 0) setDrinks(saved);
+        if (p.factorRanking && p.factorRanking.length > 0) {
+          const rest = DEFAULT_ORDER.filter((f) => !p.factorRanking!.includes(f));
+          setOrder([...p.factorRanking, ...rest]);
+          setRanking(true);
+        } else {
+          setRanking(false);
+        }
         setPrimaryUse(p.primaryUse);
         setPriceTolerance(p.priceTolerance);
         setMaxDistanceMi(Math.min(25, Math.max(1, Math.round(p.maxDistanceMi))));
@@ -97,6 +137,7 @@ export function OnboardingScreen() {
         if (p.foodPref) setFoodPref(p.foodPref);
         if (p.sweetness) setSweetness(p.sweetness);
         setParkingNeed(p.parkingNeed ?? (p.transport === "drive" ? "yes" : "no"));
+        setSeatingPref(p.seatingPref ?? "either");
         setOnlyNew(p.showVisited === false);
       })
       .catch(() => {
@@ -107,6 +148,27 @@ export function OnboardingScreen() {
     };
   }, [isRetake]);
 
+  const allDrinks = drinks.length === ALL_DRINKS.length;
+  const toggleDrink = (d: DrinkChoice | "all") => {
+    if (d === "all") {
+      setDrinks(allDrinks ? ["espresso"] : [...ALL_DRINKS]);
+      return;
+    }
+    setDrinks((prev) => {
+      if (prev.includes(d)) return prev.length === 1 ? prev : prev.filter((x) => x !== d); // keep at least one
+      return [...prev, d];
+    });
+  };
+
+  const move = (i: number, by: -1 | 1) =>
+    setOrder((prev) => {
+      const j = i + by;
+      if (j < 0 || j >= prev.length) return prev;
+      const next = [...prev];
+      [next[i], next[j]] = [next[j]!, next[i]!];
+      return next;
+    });
+
   const toggleDietary = (d: Dietary) =>
     setDietary((prev) => (prev.includes(d) ? prev.filter((x) => x !== d) : [...prev, d]));
 
@@ -115,7 +177,9 @@ export function OnboardingScreen() {
     setError(null);
     try {
       await api.savePreferences({
-        brewPref,
+        brewPref: drinks[0]!,
+        brewPrefs: drinks,
+        ...(ranking ? { factorRanking: order } : {}),
         primaryUse,
         priceTolerance,
         maxDistanceMi,
@@ -127,6 +191,7 @@ export function OnboardingScreen() {
         foodPref,
         sweetness,
         parkingNeed,
+        seatingPref,
         showVisited: !onlyNew,
       });
       completeOnboarding();
@@ -167,19 +232,15 @@ export function OnboardingScreen() {
         {step === 0 && (
           <>
             <Text style={styles.heading}>What do you usually order?</Text>
-            <ChipRow
-              options={[
-                { value: "espresso", label: "Espresso" },
-                { value: "pour_over_filter", label: "Pour-over" },
-                { value: "milk_based", label: "Milk drinks" },
-                { value: "matcha", label: "Matcha" },
-                { value: "tea", label: "Tea" },
-                { value: "non_caffeinated", label: "Non-caffeinated" },
-              ]}
-              selected={[brewPref]}
-              onToggle={(v) => setBrewPref(v)}
+            <ChipRow<DrinkChoice | "all">
+              options={[{ value: "all", label: "All" }, ...DRINK_OPTIONS]}
+              selected={allDrinks ? ["all", ...drinks] : drinks}
+              onToggle={toggleDrink}
             />
-            <Text style={styles.hint}>Non-caffeinated covers juices, smoothies and the like.</Text>
+            <Text style={styles.hint}>
+              Pick all that apply. "All" means drink type won't narrow your picks. Non-caffeinated covers juices,
+              smoothies and the like.
+            </Text>
 
             <Text style={styles.heading}>How sweet do you like your coffee?</Text>
             <SegmentedToggle
@@ -244,6 +305,17 @@ export function OnboardingScreen() {
               ]}
               selected={[noisePref]}
               onToggle={(v) => setNoisePref(v)}
+            />
+
+            <Text style={styles.heading}>Where do you like to sit?</Text>
+            <ChipRow
+              options={[
+                { value: "indoor", label: "Inside" },
+                { value: "outdoor", label: "Outside" },
+                { value: "either", label: "Either" },
+              ]}
+              selected={[seatingPref]}
+              onToggle={(v) => setSeatingPref(v)}
             />
 
             <Text style={styles.heading}>Wifi & outlets</Text>
@@ -328,7 +400,10 @@ export function OnboardingScreen() {
             <View style={styles.switchRow}>
               <View style={styles.switchText}>
                 <Text style={styles.switchLabel}>Only show places I haven't been</Text>
-                <Text style={styles.hint}>Turn on to skip shops you've already reviewed.</Text>
+                <Text style={styles.hint}>
+                  Turn on to skip shops you've already reviewed. Shops you rated under 5 or said you don't like
+                  never come back either way.
+                </Text>
               </View>
               <Switch
                 value={onlyNew}
@@ -336,6 +411,52 @@ export function OnboardingScreen() {
                 trackColor={{ true: colors.accent, false: colors.trackDot }}
               />
             </View>
+          </>
+        )}
+
+        {step === 3 && (
+          <>
+            <Text style={styles.heading}>Want to rank what matters most to you?</Text>
+            <Text style={styles.hint}>
+              Optional. Things you put near the top count more when we match shops to you, and your top
+              pick leads each explanation. You can change this later in Settings.
+            </Text>
+            <SegmentedToggle<"yes" | "no" | "none">
+              options={[
+                { value: "yes", label: "Yes, rank them" },
+                { value: "no", label: "Skip" },
+              ]}
+              value={ranking ? "yes" : ranking === false ? "no" : "none"}
+              onChange={(v) => setRanking(v === "yes")}
+            />
+            {ranking && (
+              <View style={styles.rankList}>
+                {order.map((f, i) => (
+                  <View key={f} style={styles.rankRow}>
+                    <Text style={styles.rankNumber}>{i + 1}</Text>
+                    <Text style={styles.rankLabel}>{FACTOR_LABELS[f]}</Text>
+                    <Pressable
+                      onPress={() => move(i, -1)}
+                      disabled={i === 0}
+                      hitSlop={6}
+                      accessibilityLabel={`Move ${FACTOR_LABELS[f]} up`}
+                      style={[styles.rankArrow, i === 0 && styles.rankArrowOff]}
+                    >
+                      <Ionicons name="chevron-up" size={18} color={colors.accent} />
+                    </Pressable>
+                    <Pressable
+                      onPress={() => move(i, 1)}
+                      disabled={i === order.length - 1}
+                      hitSlop={6}
+                      accessibilityLabel={`Move ${FACTOR_LABELS[f]} down`}
+                      style={[styles.rankArrow, i === order.length - 1 && styles.rankArrowOff]}
+                    >
+                      <Ionicons name="chevron-down" size={18} color={colors.accent} />
+                    </Pressable>
+                  </View>
+                ))}
+              </View>
+            )}
           </>
         )}
 
@@ -353,7 +474,7 @@ export function OnboardingScreen() {
         <PrimaryButton
           title={isLast ? (busy ? "…" : "Submit") : "Next"}
           onPress={isLast ? submit : () => setStep((s) => s + 1)}
-          disabled={busy}
+          disabled={busy || (isLast && ranking === null)}
           style={{ flex: 1 }}
         />
       </View>
@@ -404,6 +525,20 @@ const styles = StyleSheet.create({
   switchText: { flex: 1, gap: 2, paddingRight: spacing.md },
   switchLabel: { fontFamily: fonts.medium, fontSize: 15, color: colors.textSecondary },
   hint: { fontFamily: fonts.regular, fontSize: 13, color: colors.textMuted },
+  rankList: { gap: spacing.xs, marginTop: spacing.xs },
+  rankRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: spacing.md,
+  },
+  rankNumber: { fontFamily: fonts.semibold, fontSize: 14, color: colors.accent, width: 18 },
+  rankLabel: { flex: 1, fontFamily: fonts.medium, fontSize: 14, color: colors.text },
+  rankArrow: { padding: 4, borderRadius: 8, backgroundColor: colors.panel },
+  rankArrowOff: { opacity: 0.3 },
   error: { fontFamily: fonts.medium, fontSize: 13, color: colors.danger },
   progress: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, gap: spacing.xs },
   progressBar: { flexDirection: "row", gap: spacing.xs },

@@ -174,15 +174,24 @@ async function main(): Promise<void> {
         const handle = HANDLES[(i + v * 3) % HANDLES.length]!;
         const userId = userIds[HANDLES.indexOf(handle)]!;
         const r = buildReview(shop, handle, v);
-        await client.query(
-          `INSERT INTO reviews (user_id, shop_id, rating, order_text, note, visited_at, created_at, updated_at)
-           VALUES ($1, $2, $3, $4, $5, (now() - make_interval(days => $6))::date,
-                   now() - make_interval(days => $6), now() - make_interval(days => $6))
-           ON CONFLICT (user_id, shop_id) DO UPDATE SET
-             rating = EXCLUDED.rating, order_text = EXCLUDED.order_text, note = EXCLUDED.note,
-             visited_at = EXCLUDED.visited_at, updated_at = EXCLUDED.updated_at`,
-          [userId, shop.id, r.rating, r.order, r.note, r.daysAgo],
+        // Refresh this sample account's review of the shop, or add it the first time.
+        const params = [userId, shop.id, r.rating, r.order, r.note, r.daysAgo];
+        const refreshed = await client.query(
+          `UPDATE reviews SET
+             rating = $3, order_text = $4, note = $5,
+             visited_at = (now() - make_interval(days => $6))::date,
+             updated_at = now() - make_interval(days => $6)
+           WHERE user_id = $1 AND shop_id = $2`,
+          params,
         );
+        if ((refreshed.rowCount ?? 0) === 0) {
+          await client.query(
+            `INSERT INTO reviews (user_id, shop_id, rating, order_text, note, visited_at, created_at, updated_at)
+             VALUES ($1, $2, $3, $4, $5, (now() - make_interval(days => $6))::date,
+                     now() - make_interval(days => $6), now() - make_interval(days => $6))`,
+            params,
+          );
+        }
         written++;
       }
     }

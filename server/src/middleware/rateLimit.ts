@@ -21,10 +21,14 @@ export const photoLimiter = rateLimit({
   message: { error: "too_many_requests" },
 });
 
-/** Recommendations are heavier than reads: 60 / 15 min / IP. */
+/**
+ * Recommendations are heavier than reads: 60 / 15 min / IP in production.
+ * Locally it is 600: user testing runs every participant from one phone (one
+ * IP), and switching areas / A-B-C / "Recommend me" each count as a request.
+ */
 export const recommendationsLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 60,
+  limit: process.env.NODE_ENV === "production" ? 60 : 600,
   standardHeaders: "draft-7",
   legacyHeaders: false,
   message: { error: "too_many_requests" },

@@ -41,7 +41,7 @@ async function refreshTokens(): Promise<boolean> {
 }
 
 async function request<T>(
-  method: "GET" | "POST" | "PUT",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   body?: unknown,
   retried = false,
@@ -93,12 +93,20 @@ export interface GooglePhoto {
   authorUri: string | null;
 }
 
+/** Lowest to highest; see components/RecommendationReason.tsx for wording. */
+export type Confidence = "getting_to_know_you" | "learning" | "fairly_confident" | "high";
+
 export interface Recommendation {
   shop: Shop & { rating: number; ratingCount: number };
   score: number;
   distanceMi: number;
   reason: string;
-  confidence: "getting_to_know_you" | "high";
+  confidence: Confidence;
+  /** Detail panel: what the shop is known for, and why it fits you (server ≥ Nov 2026). */
+  details?: {
+    knownFor: string[];
+    matches: { phrase: string; because: string }[];
+  };
   contributions: {
     content: number;
     collab: number;
@@ -132,7 +140,29 @@ export interface PreferencesInput {
   /** false = only recommend places the user hasn't been to. */
   showVisited?: boolean;
   parkingNeed?: "yes" | "sometimes" | "no";
+  /** Every drink picked; all six = "All". brewPref is the first pick. */
+  brewPrefs?: DrinkChoice[];
+  /** Optional "what matters most", most important first. */
+  factorRanking?: RankableFactor[];
+  /** Indoor or outdoor seating; "either" = no preference. */
+  seatingPref?: SeatingPref;
 }
+
+export type SeatingPref = "indoor" | "outdoor" | "either";
+
+export type DrinkChoice = "espresso" | "pour_over_filter" | "milk_based" | "matcha" | "tea" | "non_caffeinated";
+export const ALL_DRINKS: DrinkChoice[] = ["espresso", "pour_over_filter", "milk_based", "matcha", "tea", "non_caffeinated"];
+export type RankableFactor =
+  | "drink"
+  | "purpose"
+  | "noise"
+  | "work"
+  | "food"
+  | "sweetness"
+  | "price"
+  | "distance"
+  | "parking"
+  | "seating";
 
 /** "Recommend me" answers for one request — never saved to your preferences. */
 export interface OneTimeAnswers {
@@ -144,6 +174,22 @@ export interface OneTimeAnswers {
   driving?: boolean;
 }
 
+/** One thing ordered on a visit; a drink and a meal can each be rated. */
+export interface ReviewItem {
+  name: string;
+  kind: "drink" | "food";
+  rating?: number; // 1–10
+}
+
+/** Optional notes on the practical stuff. */
+export interface ReviewAmenities {
+  seating?: ("indoor" | "outdoor")[];
+  seatingSpace?: "plenty" | "some" | "hard_to_find";
+  parking?: "easy" | "street" | "hard" | "didnt_drive";
+  wifi?: "good" | "spotty" | "none" | "didnt_use";
+  outlets?: "plenty" | "a_few" | "none" | "didnt_check";
+}
+
 export interface ReviewInput {
   shopId: string;
   rating: number; // 1–10, matches the prototype's slider
@@ -151,9 +197,15 @@ export interface ReviewInput {
   note?: string;
   visitedAt?: string; // YYYY-MM-DD
   photoUrl?: string; // from api.uploadReviewPhoto
+  items?: ReviewItem[];
+  amenities?: ReviewAmenities;
+  /** "I don't really like this place": never recommend it again. */
+  dislike?: boolean;
 }
 
 export interface MyReview {
+  /** One review per visit; bigserial, so it arrives as a string. */
+  id: string;
   shop_id: string;
   shop_name: string;
   rating: number;
@@ -161,7 +213,28 @@ export interface MyReview {
   note: string | null;
   visited_at: string | null;
   photo_url: string | null;
+  items?: ReviewItem[] | null;
+  amenities?: ReviewAmenities | null;
+  created_at?: string;
   updated_at: string;
+}
+
+/** A review on a shop's page (anyone's). */
+export interface ShopReview extends MyReview {
+  reviewer: string;
+  is_sample?: boolean;
+  mine?: boolean;
+}
+
+/** A shop on the "Shops you didn't like" list. */
+export interface DislikedShop {
+  shop_id: string;
+  shop_name: string;
+  neighborhood: string | null;
+  /** explicit = "I don't really like this place"; low_rating = reviewed under 5/10. */
+  source: "explicit" | "low_rating";
+  my_rating: number | null;
+  created_at: string;
 }
 
 export interface FeedReview extends Omit<MyReview, "shop_id"> {
@@ -208,6 +281,8 @@ export const api = {
       ...(opts.oneTime ? { oneTime: opts.oneTime } : {}),
     }),
   getShop: (id: string) => request<{ shop: Shop }>("GET", `/shops/${id}`),
+  /** The whole active catalog (for search and the review picker), unranked. */
+  listShops: () => request<{ shops: Shop[] }>("GET", "/shops"),
   /** Live Google photo + the credit that must be shown with it (404 = none). */
   getShopPhoto: (id: string) => request<GooglePhoto>("GET", `/shops/${id}/photo`),
   logInteraction: (
@@ -231,9 +306,27 @@ export const api = {
     oneTime?: OneTimeAnswers;
   }) => request<{ ok: true }>("POST", "/feedback/feed-rating", body),
   getSavedShops: () => request<{ shops: Shop[] }>("GET", "/interactions/saved"),
-  submitReview: (review: ReviewInput) => request<{ ok: true }>("POST", "/reviews", review),
+  /** Adds a new review (one per visit). */
+  submitReview: (review: ReviewInput) =>
+    request<{ ok: true; id: string }>("POST", "/reviews", review),
+  /** Edits one of your own reviews; the shop can't change. */
+  updateReview: (id: string, review: Omit<ReviewInput, "shopId">) =>
+    request<{ ok: true; id: string }>("PUT", `/reviews/${encodeURIComponent(id)}`, review),
   getMyReviews: () => request<{ reviews: MyReview[] }>("GET", "/reviews/mine"),
   getRecentReviews: () => request<{ reviews: FeedReview[] }>("GET", "/reviews/recent"),
+  /** One shop's reviews, newest first. */
+  getShopReviews: (shopId: string, limit = 3, offset = 0) =>
+    request<{ reviews: ShopReview[]; total: number; averageRating: number | null }>(
+      "GET",
+      `/reviews/shop/${encodeURIComponent(shopId)}?limit=${limit}&offset=${offset}`,
+    ),
+  getDislikes: () => request<{ dislikes: DislikedShop[] }>("GET", "/dislikes"),
+  /** "I don't really like this place". */
+  dislikeShop: (shopId: string) =>
+    request<{ ok: true }>("PUT", `/dislikes/${encodeURIComponent(shopId)}`),
+  /** Take a shop off the list so it can be recommended again. */
+  undislikeShop: (shopId: string) =>
+    request<{ ok: true }>("DELETE", `/dislikes/${encodeURIComponent(shopId)}`),
   getMe: () =>
     request<{ email: string; username: string; createdAt: string }>("GET", "/auth/me"),
   getCollections: () =>
@@ -246,12 +339,19 @@ export const api = {
   sendFeedback: (message: string) =>
     request<{ ok: true }>("POST", "/feedback", { message }),
   /** Multipart photo upload; returns the server path for ReviewInput.photoUrl. */
-  uploadReviewPhoto: async (localUri: string): Promise<string> => {
+  uploadReviewPhoto: async (localUri: string, mimeType?: string, retried = false): Promise<string> => {
     const token = await getAccessToken();
     const form = new FormData();
-    const name = localUri.split("/").pop() ?? "photo.jpg";
-    const ext = name.split(".").pop()?.toLowerCase();
-    const type = ext === "png" ? "image/png" : ext === "webp" ? "image/webp" : "image/jpeg";
+    const ext = localUri.split("?")[0]?.split(".").pop()?.toLowerCase();
+    const type =
+      mimeType && /^image\/(jpeg|png|webp)$/.test(mimeType)
+        ? mimeType
+        : ext === "png"
+          ? "image/png"
+          : ext === "webp"
+            ? "image/webp"
+            : "image/jpeg";
+    const name = `photo.${type === "image/png" ? "png" : type === "image/webp" ? "webp" : "jpg"}`;
     // React Native FormData file part
     form.append("photo", { uri: localUri, name, type } as unknown as Blob);
     const res = await fetch(`${BASE_URL}/reviews/photo`, {
@@ -259,7 +359,14 @@ export const api = {
       headers: token ? { authorization: `Bearer ${token}` } : {},
       body: form,
     });
-    if (!res.ok) throw new ApiError(res.status, "upload_failed");
+    // Same token refresh as every other call (a long review can outlast the access token).
+    if (res.status === 401 && !retried && (await refreshTokens())) {
+      return api.uploadReviewPhoto(localUri, mimeType, true);
+    }
+    if (!res.ok) {
+      const payload = (await res.json().catch(() => ({}))) as { error?: string };
+      throw new ApiError(res.status, payload.error ?? "upload_failed");
+    }
     const data = (await res.json()) as { photoUrl: string };
     return data.photoUrl;
   },

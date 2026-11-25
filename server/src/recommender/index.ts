@@ -4,8 +4,8 @@
  */
 
 import { buildItemSimilarity, collabScore } from "./collaborative";
-import { contentSimilarity, contextMatch, matchedAttrs } from "./contentBased";
-import { buildReason, confidenceFor } from "./explain";
+import { contentSimilarity, contextMatch, distanceSigma, matchedAttrs, tagFrequency } from "./contentBased";
+import { buildReason, confidenceFor, detailsFor, isWeakerMatch } from "./explain";
 import {
   alpha,
   bayesianRating,
@@ -25,7 +25,6 @@ export function recommend(input: RecommendInput): ScoredShop[] {
   const center = input.location ?? OXY_FALLBACK;
 
   const a = alpha(interactionCount);
-  const confidence = confidenceFor(a);
   const model = buildItemSimilarity(allInteractions);
 
   // C must be the COUNT-WEIGHTED global mean (Σ v·R / Σ v), not the mean of
@@ -39,10 +38,13 @@ export function recommend(input: RecommendInput): ScoredShop[] {
       : shops.reduce((s, shop) => s + shop.rating * shop.ratingCount, 0) / totalVotes;
 
   const scored: ScoredShop[] = [];
+  const freq = tagFrequency(shops);
+  const reasonCtx = { prefs, freq, shopCount: shops.length };
+  const sigma = distanceSigma(prefs);
 
   for (const shop of shops) {
     const distanceMi = haversineMiles(center, { lat: shop.lat, lng: shop.lng });
-    const gate = distanceGate(distanceMi, prefs.maxDistanceMi);
+    const gate = distanceGate(distanceMi, prefs.maxDistanceMi, sigma);
     if (gate === 0) continue; // hard filter beyond max radius
 
     const contributions: Contributions = {
@@ -59,11 +61,25 @@ export function recommend(input: RecommendInput): ScoredShop[] {
       shop,
       score,
       distanceMi,
-      reason: buildReason(shop, contributions, distanceMi, matchedAttrs(prefs, shop)),
-      confidence,
+      reason: "", // written below, in feed order
+
+      confidence: "getting_to_know_you", // set below, once every match is known
       contributions,
     });
   }
 
-  return scored.sort((x, y) => y.score - x.score);
+  scored.sort((x, y) => y.score - x.score);
+  // How well each shop matches this user (taste early on, similar users later),
+  // compared with their best match: clearly weaker picks get one level less.
+  const matchOf = (c: Contributions) => (1 - a) * c.content + a * c.collab;
+  const best = Math.max(0, ...scored.map((s) => matchOf(s.contributions)));
+  for (const s of scored) s.confidence = confidenceFor(a, isWeakerMatch(matchOf(s.contributions), best));
+  // Reasons are written top to bottom so each card can avoid repeating the
+  // lead of the cards just above it (explain.ts pickShown).
+  for (const s of scored) {
+    const matched = matchedAttrs(prefs, s.shop, freq, shops.length);
+    s.reason = buildReason(s.shop, s.contributions, s.distanceMi, matched, reasonCtx);
+    s.details = detailsFor(s.shop, matched, reasonCtx);
+  }
+  return scored;
 }

@@ -4,12 +4,15 @@
  */
 
 import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { api } from "../api/client";
 import { PrimaryButton } from "../components/ui";
 import { TEST_ARMS, useSession } from "../state/session";
 import { colors, fonts, radii, spacing } from "../theme";
+import type { RootStackParamList } from "../navigation";
 
 function Row({
   icon,
@@ -46,6 +49,7 @@ function Row({
 
 export function SettingsScreen() {
   const { clearLocation, editPreferences, signOut, testVariant, setTestVariant } = useSession();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, "Settings">>();
   const [feedback, setFeedback] = useState("");
   const [feedbackState, setFeedbackState] = useState<"idle" | "busy" | "sent" | "error">(
     "idle",
@@ -79,6 +83,13 @@ export function SettingsScreen() {
           label="Retake taste quiz"
           hint="Update your drink, noise, wifi, food and travel preferences"
           onPress={editPreferences}
+        />
+        <View style={styles.divider} />
+        <Row
+          icon="thumbs-down-outline"
+          label="Shops you didn't like"
+          hint="Never recommended to you. Let one back in from here."
+          onPress={() => navigation.navigate("DislikedShops")}
         />
       </View>
 

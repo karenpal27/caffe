@@ -80,6 +80,15 @@ recommendationsRouter.post(
     );
     const dismissed = new Set(dismissedRows.map((r) => r.shop_id));
 
+    // Shops the user doesn't like (marked "I don't really like this place" or
+    // rated under 5/10) are never recommended, even with "places I've been"
+    // turned on. Settings → "Shops you didn't like" can take one off the list.
+    const dislikedRows = await query<{ shop_id: string }>(
+      "SELECT shop_id FROM shop_dislikes WHERE user_id = $1",
+      [userId],
+    );
+    for (const r of dislikedRows) dismissed.add(r.shop_id);
+
     // "Only new places": hide shops the user has already been to (reviewed).
     if (prefs.showVisited === false) {
       const visitedRows = await query<{ shop_id: string }>(
@@ -110,8 +119,12 @@ recommendationsRouter.post(
       "SELECT DISTINCT shop_id FROM interactions WHERE user_id = $1",
       [userId],
     );
+    // A shop someone said they don't like doesn't count as one they liked.
     const allRows = await query<{ user_id: string; shop_id: string }>(
-      "SELECT user_id, shop_id FROM interactions",
+      `SELECT i.user_id, i.shop_id FROM interactions i
+       WHERE NOT EXISTS (
+         SELECT 1 FROM shop_dislikes x WHERE x.user_id = i.user_id AND x.shop_id = i.shop_id
+       )`,
     );
     const allInteractions: InteractionRecord[] = allRows.map((r) => ({
       userId: r.user_id,
@@ -123,10 +136,15 @@ recommendationsRouter.post(
       : assignVariant(userId, process.env.RECS_EXPERIMENT ?? DEFAULT_EXPERIMENT);
 
     // User-testing arms (picked in the app's testing panel): CosRA / TECosRA
-    // need the whole user–shop graph plus everyone's onboarding answers.
-    if (variant === "cosra" || variant === "tecosra") {
+    // (and D, TECosRA with taste explanations) need the whole user–shop
+    // graph plus everyone's onboarding answers.
+    if (variant === "cosra" || variant === "tecosra" || variant === "tecosra_explained") {
       const positiveRows = await query<{ user_id: string; shop_id: string }>(
-        "SELECT user_id, shop_id FROM interactions WHERE type IN ('tap', 'save', 'review')",
+        `SELECT i.user_id, i.shop_id FROM interactions i
+         WHERE i.type IN ('tap', 'save', 'review')
+           AND NOT EXISTS (
+             SELECT 1 FROM shop_dislikes x WHERE x.user_id = i.user_id AND x.shop_id = i.shop_id
+           )`,
       );
       const userRows = await query<PrefsRow & { user_id: string }>(
         `SELECT user_id, ${PREFS_COLUMNS} FROM user_preferences`,
@@ -161,6 +179,7 @@ recommendationsRouter.post(
         reason: r.reason,
         confidence: r.confidence,
         contributions: r.contributions,
+        ...(r.details ? { details: r.details } : {}),
       })),
     });
   },

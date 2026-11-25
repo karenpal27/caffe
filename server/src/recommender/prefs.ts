@@ -4,7 +4,7 @@
  * Pure — no DB imports.
  */
 
-import type { BrewPref, FoodPref, NoisePref, OneTimePrefs, ParkingNeed, PrimaryUse, PriceTier, Sweetness, Transport, UserPrefs, WorkNeed } from "./types";
+import { RANKABLE_FACTORS, type BrewPref, type FoodPref, type NoisePref, type OneTimePrefs, type ParkingNeed, type PrimaryUse, type PriceTier, type RankableFactor, type SeatingPref, type Sweetness, type Transport, type UserPrefs, type WorkNeed } from "./types";
 
 /** v1 drink answers mapped to v2 (onboarding v2 dropped cold brew and split matcha from tea). */
 export function normalizeBrewPref(b: BrewPref): BrewPref {
@@ -27,11 +27,15 @@ export interface PrefsRow {
   sweetness: Sweetness | null;
   show_visited: boolean | null;
   parking_need?: ParkingNeed | null;
+  brew_prefs?: string[] | null;
+  factor_ranking?: string[] | null;
+  seating_pref?: SeatingPref | null;
 }
 
 export const PREFS_COLUMNS =
   "brew_pref, primary_use, price_tolerance, max_distance_mi, dietary, needs_wifi_outlets, " +
-  "noise_pref, work_need, transport, food_pref, sweetness, show_visited, parking_need";
+  "noise_pref, work_need, transport, food_pref, sweetness, show_visited, parking_need, brew_prefs, factor_ranking, " +
+  "seating_pref";
 
 export function prefsFromRow(r: PrefsRow): UserPrefs {
   const prefs: UserPrefs = {
@@ -49,6 +53,16 @@ export function prefsFromRow(r: PrefsRow): UserPrefs {
   if (r.food_pref) prefs.foodPref = r.food_pref;
   if (r.sweetness) prefs.sweetness = r.sweetness;
   if (r.parking_need) prefs.parkingNeed = r.parking_need;
+  if (r.seating_pref) prefs.seatingPref = r.seating_pref;
+  if (r.brew_prefs && r.brew_prefs.length > 0) {
+    prefs.brewPrefs = [...new Set(r.brew_prefs.map((b) => normalizeBrewPref(b as BrewPref)))];
+  }
+  if (r.factor_ranking && r.factor_ranking.length > 0) {
+    const known = r.factor_ranking.filter((f): f is RankableFactor =>
+      (RANKABLE_FACTORS as readonly string[]).includes(f),
+    );
+    if (known.length > 0) prefs.factorRanking = known;
+  }
   return prefs;
 }
 
@@ -59,6 +73,8 @@ export function prefsFromRow(r: PrefsRow): UserPrefs {
 export function applyOneTime(saved: UserPrefs, once: OneTimePrefs | undefined): UserPrefs {
   if (!once) return saved;
   const out: UserPrefs = { ...saved, dietary: [...saved.dietary] };
+  if (saved.brewPrefs) out.brewPrefs = [...saved.brewPrefs];
+  if (saved.factorRanking) out.factorRanking = [...saved.factorRanking];
   if (once.primaryUse) out.primaryUse = once.primaryUse;
   if (once.maxDistanceMi !== undefined) out.maxDistanceMi = once.maxDistanceMi;
   if (once.noisePref) out.noisePref = once.noisePref;
