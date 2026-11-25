@@ -18,6 +18,7 @@
     "dev:reset-password": "tsx scripts/reset-password.ts",
     "sim": "python3 ../data/mock_users/simulate.py && tsx scripts/sim-eval.ts && python3 ../data/mock_users/plot_results.py",
     "eval:sim": "tsx scripts/sim-eval.ts && python3 ../data/mock_users/plot_results.py",
+    "eval:trust": "tsx scripts/sim-trust.ts && python3 ../data/mock_users/plot_trust.py",
     "sim:charts": "python3 ../data/mock_users/plot_results.py --redraw",
     "seed:legacy": "tsx src/seeds/run.ts"
   },
