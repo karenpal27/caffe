@@ -121,6 +121,27 @@ td.num { font-weight:600; }
 .dist-legend i { display:inline-block; width:9px; height:9px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
 .card h3 { margin:6px 0 0; font-size:13px; font-weight:600; }
 .tag { font-size:10.5px; font-weight:600; color:var(--ink-2); background:var(--track); border-radius:999px; padding:1px 8px; margin-left:6px; }
+
+/* Scale + feature success metrics */
+.stage { font-weight:700; color:var(--accent); text-transform:capitalize; }
+.pill { display:inline-block; font-size:11px; font-weight:600; border-radius:999px; padding:2px 10px; white-space:nowrap; }
+.pill.met { background:#e3f1e8; color:#1f7a47; }
+.pill.not_met, .pill.too_little_data { background:var(--track); color:var(--ink-2); }
+.pill.collecting, .pill.planned { background:#f6ebe2; color:#8a5232; }
+.pill.guardrail_broken { background:#f7e1dd; color:#a53b2f; }
+.feat-name { font-weight:600; }
+.feat-hyp { font-size:12px; color:var(--ink-2); margin-top:2px; max-width:340px; }
+.gain-up { color:var(--good); font-weight:600; } .gain-down { color:#a53b2f; font-weight:600; }
+td select, td input[type=date] { font:inherit; font-size:12px; padding:3px 6px; border-radius:8px; border:1px solid var(--line); background:var(--surface); color:var(--ink); }
+details.new-feat summary { cursor:pointer; font-weight:600; color:var(--accent); font-size:13px; }
+.form-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; margin-top:12px; }
+.form-grid label { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:600; color:var(--ink-2); }
+.form-grid .wide { grid-column:1 / -1; }
+.form-grid input, .form-grid select, .form-grid textarea { font:inherit; font-size:13px; font-weight:400; padding:8px 10px; border-radius:10px; border:1px solid var(--line); background:var(--surface); color:var(--ink); }
+.form-grid .hint { font-weight:400; color:var(--muted); font-size:11.5px; }
+.form-actions { display:flex; gap:12px; align-items:center; }
+.form-actions button { font:inherit; font-weight:600; background:var(--accent); color:#fff; border:none; border-radius:10px; padding:9px 16px; cursor:pointer; }
+@media (max-width:720px) { .form-grid { grid-template-columns:1fr; } }
 </style>
 </head>
 <body>
@@ -151,6 +172,44 @@ td.num { font-weight:600; }
   </div>
 
   <section class="tiles" id="tiles" aria-label="Health metrics"></section>
+
+  <section class="card" aria-label="Scale and data readiness">
+    <h2>Scale &amp; data readiness</h2>
+    <div class="tiles" id="scale-tiles"></div>
+    <p class="note" id="readiness-note"></p>
+  </section>
+
+  <section class="card" aria-label="Feature success metrics">
+    <h2>Feature success metrics</h2>
+    <p class="note">Each feature is a hypothesis: one metric that should improve by a target, one guardrail that must not get worse.
+      Readings compare the window before launch with the same-length window after. Fewer than 30 events on either side → “too little data”.</p>
+    <div class="table-scroll"><table>
+      <thead><tr>
+        <th>Feature</th><th>Primary metric</th><th class="num">Before → after</th><th class="num">Gain / target</th>
+        <th>Guardrail</th><th>Verdict</th><th>Status</th><th>Launched</th>
+      </tr></thead>
+      <tbody id="feat-body"></tbody>
+    </table></div>
+    <p class="note" id="feat-note"></p>
+    <details class="new-feat">
+      <summary>+ Track a new feature</summary>
+      <form id="feat-form" class="form-grid" autocomplete="off">
+        <label>Feature name<input name="name" required maxlength="80" placeholder="Shop-specific explanations"></label>
+        <label>Only for one algorithm? <span class="hint">leave blank for all</span>
+          <select name="variant"><option value="">All variants</option></select></label>
+        <label class="wide">Hypothesis <span class="hint">If we …, then … because …</span>
+          <textarea name="hypothesis" required maxlength="400" rows="2" placeholder="If explanations name something specific about each shop, more people will save what they open, because they can check the reason."></textarea></label>
+        <label>Primary metric <select name="primary_metric" required></select><span class="hint" id="primary-desc"></span></label>
+        <label>Target improvement (%) <input name="target_change_pct" type="number" min="0" max="1000" step="1" value="10"></label>
+        <label>Guardrail <select name="guardrail_metric"><option value="">None</option></select><span class="hint" id="guard-desc"></span></label>
+        <label>Guardrail may worsen by at most (%) <input name="guardrail_tolerance_pct" type="number" min="0" max="100" step="1" value="5"></label>
+        <label>Launch date <span class="hint">blank = planned</span><input name="launched_at" type="date"></label>
+        <label>Window (days before / after) <input name="window_days" type="number" min="3" max="90" value="14"></label>
+        <label class="wide">Notes <textarea name="notes" maxlength="1000" rows="2" placeholder="Where the idea came from, e.g. 12 of 18 participants asked for shop-specific detail"></textarea></label>
+        <div class="form-actions wide"><button type="submit">Save feature</button><span class="note" id="feat-form-msg"></span></div>
+      </form>
+    </details>
+  </section>
 
   <section class="card" aria-label="User testing">
     <div class="ut-head">
@@ -234,6 +293,7 @@ td.num { font-weight:600; }
     ["baseline", "A · Hybrid"],
     ["cosra", "B · CosRA"],
     ["tecosra", "C · TECosRA"],
+    ["tecosra_explained", "D · TECosRA + taste explanations"],
   ];
   const algoLabel = (v) => (ALGOS.find(([k]) => k === v) || [v, v])[1];
   const pct = (num, den) => den === 0 ? "—" : `${Math.round(100 * num / den)}%`;
@@ -369,6 +429,143 @@ td.num { font-weight:600; }
     }
   }
 
+  /* ---------- Scale & data readiness ---------- */
+  const STAGE_LABEL = { cold_start: "cold start", warming: "warming up", established: "established" };
+  function renderScale(d) {
+    const pctOf = (x) => `${Math.round(100 * x)}<small>%</small>`;
+    $("scale-tiles").innerHTML =
+      tile("Weekly active", d.wau, `${d.newUsers7d} new users this week`) +
+      tile("Monthly active", d.mau, `of ${d.users} users`) +
+      tile("Stickiness", d.stickiness === null ? "—" : pctOf(d.stickiness), "weekly ÷ monthly active") +
+      tile("Actions / week", d.interactions7d, "taps, saves, dismisses, views") +
+      tile("Users with history", pctOf(d.readiness.historyShare), `${d.usersWithHistory} have 10+ actions`) +
+      tile("Data density", `${(100 * d.readiness.density).toFixed(2)}<small>%</small>`, `of ${d.users} users × ${d.shops} shops`);
+    $("readiness-note").innerHTML =
+      `Stage: <span class="stage">${esc(STAGE_LABEL[d.readiness.stage] || d.readiness.stage)}</span> — ${esc(d.readiness.advice)} ` +
+      "Thresholds are rules of thumb (cold start below 50 users or under 25% with history; established at 200+ users and 50%+).";
+  }
+
+  /* ---------- Feature success metrics ---------- */
+  let catalog = null;
+  let authHeaders = {};
+  const VERDICT_LABEL = { planned: "planned", collecting: "collecting", too_little_data: "too little data",
+    met: "met target", not_met: "missed target", guardrail_broken: "guardrail broken" };
+  const fmtVal = (key, v) => {
+    if (v === null || v === undefined) return "—";
+    const u = catalog?.metrics[key]?.unit;
+    if (u === "%") return `${v.toFixed(1)}%`;
+    if (u === "users") return String(Math.round(v));
+    return v.toFixed(2);
+  };
+  const fmtGain = (g) => g === null ? "—" : `<span class="${g >= 0 ? "gain-up" : "gain-down"}">${g >= 0 ? "+" : ""}${g.toFixed(1)}%</span>`;
+  const mLabel = (k) => catalog?.metrics[k]?.label || k;
+
+  function fillCatalog() {
+    const opts = Object.entries(catalog.metrics).map(([k, m]) => `<option value="${esc(k)}">${esc(m.label)}</option>`).join("");
+    const f = $("feat-form");
+    f.primary_metric.innerHTML = opts;
+    f.guardrail_metric.innerHTML = '<option value="">None</option>' + opts;
+    f.variant.innerHTML = '<option value="">All variants</option>' + ALGOS.map(([k, l]) => `<option value="${esc(k)}">${esc(l)}</option>`).join("");
+    f.guardrail_metric.value = "dismiss_rate";
+    const desc = () => {
+      $("primary-desc").textContent = catalog.metrics[f.primary_metric.value]?.description || "";
+      $("guard-desc").textContent = catalog.metrics[f.guardrail_metric.value]?.description || "";
+    };
+    f.primary_metric.onchange = desc; f.guardrail_metric.onchange = desc; desc();
+  }
+
+  function renderFeatures(list) {
+    $("feat-body").innerHTML = list.map((f) => {
+      const p = f.primary, g = f.guardrail;
+      const statusSel = `<select data-id="${esc(f.id)}" data-field="status" aria-label="Status for ${esc(f.name)}">${
+        catalog.statuses.map((s) => `<option value="${s}"${s === f.status ? " selected" : ""}>${s.replace("_", " ")}</option>`).join("")}</select>`;
+      const launch = `<input type="date" data-id="${esc(f.id)}" data-field="launched_at" value="${esc(f.launched_at || "")}" aria-label="Launch date for ${esc(f.name)}">`;
+      return `<tr>
+        <td><div class="feat-name">${esc(f.name)}${f.variant ? `<span class="tag">${esc(algoLabel(f.variant))}</span>` : ""}</div>
+            <div class="feat-hyp">${esc(f.hypothesis)}</div></td>
+        <td>${esc(mLabel(f.primary_metric))}</td>
+        <td class="num">${p ? `${fmtVal(f.primary_metric, p.before.value)} → ${fmtVal(f.primary_metric, p.after.value)}<div class="muted" style="font-weight:400">n ${p.before.n} / ${p.after.n}</div>` : "—"}</td>
+        <td class="num">${fmtGain(f.primaryGainPct)} <span class="muted" style="font-weight:400">/ +${Number(f.target_change_pct)}%</span></td>
+        <td>${f.guardrail_metric ? `${esc(mLabel(f.guardrail_metric))}<div class="muted">${g ? fmtGain(f.guardrailGainPct) : ""} limit −${Number(f.guardrail_tolerance_pct)}%</div>` : '<span class="muted">none</span>'}</td>
+        <td><span class="pill ${esc(f.verdict)}">${esc(VERDICT_LABEL[f.verdict] || f.verdict)}</span>${
+          f.verdict === "collecting" ? `<div class="muted" style="font-size:11.5px">until ${esc(f.windowEndsOn)}</div>` : ""}</td>
+        <td>${statusSel}</td>
+        <td>${launch}</td>
+      </tr>`;
+    }).join("") || '<tr><td colspan="8" class="muted">No features tracked yet. Add one below.</td></tr>';
+    $("feat-note").textContent = list.length
+      ? "Gain is the change in each metric’s good direction (a drop in dismiss rate counts as a gain). With few users, treat verdicts as a prompt to look closer, not as proof."
+      : "";
+  }
+
+  async function loadFeatures(headers) {
+    authHeaders = headers;
+    try {
+      if (!catalog) {
+        const c = await fetch("./features/catalog", { headers });
+        if (!c.ok) throw new Error(String(c.status));
+        catalog = await c.json();
+        fillCatalog();
+      }
+      const res = await fetch("./features", { headers });
+      if (!res.ok) throw new Error(String(res.status));
+      renderFeatures((await res.json()).features);
+    } catch {
+      $("feat-note").textContent = "Couldn't load feature metrics — has the migration run? (npm run migrate)";
+    }
+  }
+
+  async function loadScale(headers) {
+    try {
+      const res = await fetch("./scale", { headers });
+      if (!res.ok) throw new Error(String(res.status));
+      renderScale(await res.json());
+    } catch {
+      $("readiness-note").textContent = "Couldn't load scale numbers — try Refresh now.";
+    }
+  }
+
+  async function patchFeature(id, body) {
+    const res = await fetch(`./features/${encodeURIComponent(id)}`, {
+      method: "PATCH", headers: { ...authHeaders, "content-type": "application/json" }, body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(String(res.status));
+    await loadFeatures(authHeaders);
+  }
+
+  $("feat-body").addEventListener("change", (e) => {
+    const el = e.target;
+    if (!el.dataset || !el.dataset.id) return;
+    const body = { [el.dataset.field]: el.value || null };
+    patchFeature(el.dataset.id, body).catch(() => { $("feat-note").textContent = "Couldn't save that change."; });
+  });
+
+  $("feat-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const val = (n) => f[n].value.trim();
+    const body = {
+      name: val("name"), hypothesis: val("hypothesis"),
+      primary_metric: val("primary_metric"), guardrail_metric: val("guardrail_metric") || null,
+      target_change_pct: Number(val("target_change_pct") || 10), guardrail_tolerance_pct: Number(val("guardrail_tolerance_pct") || 5),
+      variant: val("variant") || null, launched_at: val("launched_at") || null,
+      window_days: Number(val("window_days") || 14), notes: val("notes") || null,
+    };
+    try {
+      const res = await fetch("./features", { method: "POST", headers: { ...authHeaders, "content-type": "application/json" }, body: JSON.stringify(body) });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        $("feat-form-msg").textContent = (err.details || []).map((d) => `${d.path || "form"}: ${d.message}`).join("; ") || "Couldn't save.";
+        return;
+      }
+      f.reset(); f.guardrail_metric.value = "dismiss_rate";
+      $("feat-form-msg").textContent = "Saved.";
+      await loadFeatures(authHeaders);
+    } catch {
+      $("feat-form-msg").textContent = "Couldn't reach the server.";
+    }
+  });
+
   function renderShops() {
     if (!lastData) return;
     const rows = [...lastData.topShops].sort((a, b) => +b[shopSort] - +a[shopSort]);
@@ -389,7 +586,7 @@ td.num { font-weight:600; }
       if (res.status === 503) { lock("ADMIN_TOKEN isn't set on the server."); return; }
       if (!res.ok) throw new Error(String(res.status));
       render(await res.json());
-      await loadUserTesting(headers);
+      await Promise.all([loadUserTesting(headers), loadScale(headers), loadFeatures(headers)]);
       $("gate").hidden = true;
       $("app").hidden = false;
     } catch {
