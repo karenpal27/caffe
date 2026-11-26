@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Caffé shop collector: Google Places API (New) -> schema-shaped records.
+Caffe shop collector: Google Places API (New) -> schema-shaped records.
 
 Three steps:
   1. collect : search Eagle Rock + Highland Park, fetch details, write
@@ -613,7 +613,7 @@ def csv_cell(v):
 
 VIEW_HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Caffé shops</title>
+<title>Caffe shops</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{--bg:#f9f9f9;--text:#242424;--muted:#6b6b6b;--panel:#e9d9cd;--accent:#c67c4e;--line:#ddd;--yes:#2e7d32;--no:#b3261e}
@@ -633,7 +633,7 @@ th{position:sticky;top:0;background:var(--bg);cursor:pointer;user-select:none}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}
 .yes{color:var(--yes)}.no{color:var(--no)}.unk{color:var(--muted)}
 </style></head><body>
-<header><h1>Caffé shops <span id="count"></span></h1>
+<header><h1>Caffe shops <span id="count"></span></h1>
 <input id="q" placeholder="Search name or address"><select id="hood"><option value="">All neighborhoods</option></select>
 <span class="note">"?" means unknown, not "no" &middot; generated __STAMP__ &middot; click a row to find it on the map</span></header>
 <main><div id="map"></div><div id="tablewrap"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div></main>

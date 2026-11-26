@@ -5,28 +5,27 @@
  */
 
 import { useRoute, useNavigation, type RouteProp } from "@react-navigation/native";
-import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
+import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
 import { api, type CityShop } from "../api/client";
-import { placeholderPhoto } from "../components/ShopCard";
+import { ShopPhoto } from "../components/ShopPhoto";
 import { colors, fonts, radii, spacing } from "../theme";
-import type { RootStackParamList, TabParamList } from "../navigation";
+import type { RootStackParamList } from "../navigation";
 
 type CityRoute = RouteProp<RootStackParamList, "CityCollection">;
 
 export function CityCollectionScreen() {
   const route = useRoute<CityRoute>();
-  const navigation = useNavigation();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList, "CityCollection">>();
   const { city } = route.params;
   const [shops, setShops] = useState<CityShop[] | null>(null);
 
@@ -46,10 +45,8 @@ export function CityCollectionScreen() {
   const visited = shops?.filter((s) => s.my_rating !== null).length ?? 0;
 
   const openReview = (shop: CityShop) => {
-    (navigation.getParent() as BottomTabNavigationProp<TabParamList> | undefined)?.navigate(
-      "HomeTab",
-      { screen: "Review", params: { shop } },
-    );
+    // Stay in the Saved tab's stack so Back returns to this collection.
+    navigation.navigate("Review", { shop });
   };
 
   return (
@@ -72,7 +69,7 @@ export function CityCollectionScreen() {
               style={({ pressed }) => [styles.row, pressed && { opacity: 0.8 }]}
               onPress={() => openReview(item)}
             >
-              <Image source={{ uri: placeholderPhoto(item.id) }} style={styles.thumb} />
+              <ShopPhoto name={item.name} style={styles.thumb} compact />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name} numberOfLines={1}>
                   {item.name}

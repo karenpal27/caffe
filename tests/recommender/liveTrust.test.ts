@@ -59,3 +59,37 @@ describe("live CosRA / TECosRA test arms", () => {
     expect(ranked[0]!.shop.id).toBe("near");
   });
 });
+
+describe("test D: TECosRA ranking with Hybrid-style explanations", () => {
+  const me = prefs({ noisePref: "quiet", primaryUse: "social" });
+  const tasteShops: ShopFeatures[] = [
+    { ...shops[0]!, attrs: ["noise_quiet", "patio"] },
+    { ...shops[1]!, attrs: ["cozy"] },
+    { ...shops[2]!, attrs: ["roaster"] },
+  ];
+  const ctx = {
+    userId: "me",
+    users: [{ id: "me", prefs: me }, { id: "u2", prefs: me }],
+    positives: [
+      { userId: "u2", shopId: "far" },
+      { userId: "u2", shopId: "mid" },
+      { userId: "me", shopId: "mid" },
+    ],
+  };
+  const run = (arm: "tecosra" | "tecosra_explained") =>
+    liveTrustStrategy(arm, ctx).recommend({ ...input(me, 1), shops: tasteShops });
+
+  it("ranks exactly like TECosRA (C)", () => {
+    expect(run("tecosra_explained").map((r) => [r.shop.id, r.score])).toEqual(run("tecosra").map((r) => [r.shop.id, r.score]));
+  });
+
+  it("explains with the user's answers, then says honestly what ranked it", () => {
+    const d = run("tecosra_explained");
+    const far = d.find((r) => r.shop.id === "far")!;
+    expect(far.reason).toMatch(/^Quiet, like you asked: a quiet room/);
+    expect(far.reason).toMatch(/Ranked by visits from people with taste like yours\.$/);
+    expect(far.reason).not.toMatch(/Also fits your answers/);
+    // The score breakdown still shows only what actually ranked it.
+    expect(far.contributions.content).toBe(0);
+  });
+});

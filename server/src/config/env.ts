@@ -11,7 +11,7 @@ const envSchema = z.object({
   JWT_REFRESH_SECRET: z.string().min(32, "JWT_REFRESH_SECRET must be at least 32 chars"),
   PORT: z.coerce.number().int().positive().default(3000),
   CORS_ORIGIN: z.string().min(1),
-  // On hold per AGENTS.md §8 — placeholder allowed, never used by any route yet.
+  // Used only by GET /shops/:id/photo (AGENTS.md §8). Placeholder = no photos, app shows tiles.
   GOOGLE_PLACES_API_KEY: z.string().default("PLACEHOLDER_NOT_USED_YET"),
   // Founder dashboard access. When unset, all /admin routes return 503.
   ADMIN_TOKEN: z.string().min(32, "ADMIN_TOKEN must be at least 32 chars").optional(),

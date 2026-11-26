@@ -4,6 +4,7 @@ import { query } from "../db/pool";
 import { requireAuth, type AuthedRequest } from "../middleware/auth";
 import { validateBody } from "../middleware/validate";
 import { normalizeBrewPref, prefsFromRow, PREFS_COLUMNS, type PrefsRow } from "../recommender/prefs";
+import { RANKABLE_FACTORS } from "../recommender/types";
 
 /**
  * Onboarding v2 answers (editable in Settings) — the cold-start input vector.
@@ -16,6 +17,14 @@ const v2Brew = ["espresso", "pour_over_filter", "milk_based", "matcha", "tea", "
 const bodySchema = z.object({
   // v1 values are accepted from older app builds and mapped (matcha_tea → matcha, cold_brew → espresso).
   brewPref: z.enum([...v2Brew, "matcha_tea", "cold_brew"]),
+  /** Multi-select (onboarding v3). All six = "All". brewPref must be one of them. */
+  brewPrefs: z.array(z.enum(v2Brew)).min(1).max(6).optional(),
+  /** Optional "what matters most" ordering, most important first, no repeats. */
+  factorRanking: z
+    .array(z.enum(RANKABLE_FACTORS))
+    .max(RANKABLE_FACTORS.length)
+    .refine((a) => new Set(a).size === a.length, "factorRanking has repeats")
+    .optional(),
   primaryUse: z.enum(["focus_work", "social", "quick_grab"]),
   priceTolerance: z.enum(["$", "$$", "$$$"]),
   maxDistanceMi: z.number().positive().max(50).default(15),
@@ -28,6 +37,7 @@ const bodySchema = z.object({
   sweetness: z.enum(["not_sweet", "a_little", "sweet"]).optional(),
   showVisited: z.boolean().default(true),
   parkingNeed: z.enum(["yes", "sometimes", "no"]).optional(),
+  seatingPref: z.enum(["indoor", "outdoor", "either"]).optional(),
   // v1 drink fields (legacy)
   coffeeStrength: z.number().int().min(0).max(4).optional(),
   temp: z.enum(["iced", "hot"]).optional(),
@@ -63,8 +73,8 @@ preferencesRouter.put(
       `INSERT INTO user_preferences
          (user_id, brew_pref, primary_use, price_tolerance, max_distance_mi, dietary,
           needs_wifi_outlets, noise_pref, work_need, transport, food_pref, sweetness, show_visited,
-          coffee_strength, temp, syrup, milk, roast, parking_need, updated_at)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, now())
+          coffee_strength, temp, syrup, milk, roast, parking_need, brew_prefs, factor_ranking, seating_pref, updated_at)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, now())
        ON CONFLICT (user_id) DO UPDATE SET
          brew_pref = EXCLUDED.brew_pref,
          primary_use = EXCLUDED.primary_use,
@@ -84,6 +94,9 @@ preferencesRouter.put(
          milk = EXCLUDED.milk,
          roast = EXCLUDED.roast,
          parking_need = EXCLUDED.parking_need,
+         brew_prefs = EXCLUDED.brew_prefs,
+         factor_ranking = EXCLUDED.factor_ranking,
+         seating_pref = EXCLUDED.seating_pref,
          updated_at = now()`,
       [
         req.userId,
@@ -105,6 +118,10 @@ preferencesRouter.put(
         p.milk ?? null,
         p.roast ?? null,
         p.parkingNeed ?? (p.transport === "drive" ? "yes" : null),
+        // Older app builds send no brewPrefs: store just their single pick.
+        p.brewPrefs ? [...new Set(p.brewPrefs)] : [normalizeBrewPref(p.brewPref)],
+        p.factorRanking && p.factorRanking.length > 0 ? p.factorRanking : null,
+        p.seatingPref ?? null,
       ],
     );
     res.json({ ok: true });

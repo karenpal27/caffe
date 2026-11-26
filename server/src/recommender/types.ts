@@ -30,9 +30,29 @@ export type Transport = "walk" | "bike" | "drive" | "transit";
 export type FoodPref = "coffee_only" | "pastries" | "meal" | "any";
 export type Sweetness = "not_sweet" | "a_little" | "sweet";
 export type ParkingNeed = "yes" | "sometimes" | "no";
+export type SeatingPref = "indoor" | "outdoor" | "either";
+
+/** The six drink styles the onboarding offers today (v1 values excluded). */
+export const DRINK_OPTIONS = ["espresso", "pour_over_filter", "milk_based", "matcha", "tea", "non_caffeinated"] as const;
+
+/**
+ * Things a user can rank by importance in onboarding (optional). Each maps
+ * to one group of preference weights in contentBased.ts, except "distance",
+ * which tightens or loosens the distance decay.
+ */
+export const RANKABLE_FACTORS = ["drink", "purpose", "noise", "work", "food", "sweetness", "price", "distance", "parking", "seating"] as const;
+export type RankableFactor = (typeof RANKABLE_FACTORS)[number];
 
 export interface UserPrefs {
+  /** First (or only) drink picked. Kept for older code and the evaluation. */
   brewPref: BrewPref;
+  /**
+   * Every drink picked (multi-select). Absent = just brewPref. All six = "All":
+   * no drink preference, so drinks don't narrow anything.
+   */
+  brewPrefs?: BrewPref[];
+  /** What matters most, most important first. Absent = equal weights. */
+  factorRanking?: RankableFactor[];
   primaryUse: PrimaryUse;
   priceTolerance: PriceTier;
   maxDistanceMi: number;
@@ -47,6 +67,8 @@ export interface UserPrefs {
   sweetness?: Sweetness;
   /** Explicit parking answer. Unset = infer from transport (drive → yes). */
   parkingNeed?: ParkingNeed;
+  /** Indoor or outdoor seating (onboarding v3). Unset or "either" = no preference. */
+  seatingPref?: SeatingPref;
   /** false = only recommend places the user has not been to yet. Default true. */
   showVisited?: boolean;
 }
@@ -98,7 +120,12 @@ export interface Contributions {
   distanceGate: number;
 }
 
-export type Confidence = "getting_to_know_you" | "high";
+/**
+ * How much evidence backs a pick, lowest to highest (see explain.ts
+ * confidenceFor). Mostly how much the user has used Caffe, stepped down one
+ * level when this particular pick is clearly weaker than their best match.
+ */
+export type Confidence = "getting_to_know_you" | "learning" | "fairly_confident" | "high";
 
 export interface ScoredShop {
   shop: ShopFeatures;
@@ -107,6 +134,15 @@ export interface ScoredShop {
   reason: string;
   confidence: Confidence;
   contributions: Contributions;
+  /** For the shop's detail panel: what it's known for and why it fits you. */
+  details?: ShopDetails;
+}
+
+export interface ShopDetails {
+  /** Plain phrases for the shop's rarest features, e.g. "in-house roasting". */
+  knownFor: string[];
+  /** Each matched feature with the answer it matched, e.g. "you want it quiet". */
+  matches: { phrase: string; because: string }[];
 }
 
 export interface RecommendInput {

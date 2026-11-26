@@ -5,6 +5,7 @@ import { UPLOADS_DIR } from "./routes/reviews";
 import { adminRouter } from "./routes/admin";
 import { authRouter } from "./routes/auth";
 import { collectionsRouter } from "./routes/collections";
+import { dislikesRouter } from "./routes/dislikes";
 import { feedbackRouter } from "./routes/feedback";
 import { interactionsRouter } from "./routes/interactions";
 import { preferencesRouter } from "./routes/preferences";
@@ -33,6 +34,7 @@ app.use("/recommendations", recommendationsRouter);
 app.use("/interactions", interactionsRouter);
 app.use("/reviews", reviewsRouter);
 app.use("/collections", collectionsRouter);
+app.use("/dislikes", dislikesRouter);
 app.use("/feedback", feedbackRouter);
 app.use("/admin", adminRouter);
 

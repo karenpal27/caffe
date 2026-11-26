@@ -53,6 +53,17 @@ const config: ExpoConfig = {
       },
     ],
     "expo-secure-store",
+    "expo-font",
+    "expo-status-bar",
+    [
+      "expo-build-properties",
+      {
+        // Apps built with the iOS 27 SDK (Xcode 27) must use the UIScene life
+        // cycle or iOS stops them at launch. SDK 58 does this by default; on
+        // SDK 57 it is opt-in. Remove this when upgrading to SDK 58.
+        ios: { enableSceneSupport: true },
+      },
+    ],
   ],
   extra: {
     eas: {

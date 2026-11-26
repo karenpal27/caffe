@@ -44,6 +44,7 @@ export const TEST_ARMS = [
   { variant: "baseline", label: "A", name: "Hybrid (content + collaborative)" },
   { variant: "cosra", label: "B", name: "CosRA" },
   { variant: "tecosra", label: "C", name: "TECosRA (derived trust)" },
+  { variant: "tecosra_explained", label: "D", name: "TECosRA ranking, taste explanations" },
 ] as const;
 export type TestVariant = (typeof TEST_ARMS)[number]["variant"];
 const TEST_VARIANT_KEY = "caffe.testVariant";

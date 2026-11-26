@@ -31,7 +31,7 @@ export async function getMetrics(rangeDays = 14): Promise<Metrics> {
   const [users] = await query<{ total: string; last7: string }>(
     `SELECT count(*)::text AS total,
             count(*) FILTER (WHERE created_at > now() - interval '7 days')::text AS last7
-     FROM users`,
+     FROM users WHERE NOT is_sample`,
   );
   const [onboarded] = await query<{ n: string }>(
     "SELECT count(*)::text AS n FROM user_preferences",
@@ -58,12 +58,14 @@ export async function getMetrics(rangeDays = 14): Promise<Metrics> {
     `SELECT count(*)::text AS total,
             coalesce(round(avg(rating), 1), 0)::text AS avg,
             count(photo_url)::text AS with_photo
-     FROM reviews`,
+     FROM reviews r JOIN users u ON u.id = r.user_id
+     WHERE NOT u.is_sample`,
   );
   const topShops = await query(
     `SELECT s.name, s.city,
             count(*) FILTER (WHERE i.type = 'save')::text AS saves,
-            (SELECT count(*) FROM reviews r WHERE r.shop_id = s.id)::text AS reviews
+            (SELECT count(*) FROM reviews r JOIN users u ON u.id = r.user_id
+             WHERE r.shop_id = s.id AND NOT u.is_sample)::text AS reviews
      FROM shops s LEFT JOIN interactions i ON i.shop_id = s.id
      GROUP BY s.id ORDER BY count(*) FILTER (WHERE i.type = 'save') DESC, s.rating DESC
      LIMIT 10`,

@@ -8,12 +8,12 @@ import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useState } from "react";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { FlatList, Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, photoUri, type MyReview } from "../api/client";
+import { ReviewExtras } from "../components/ReviewExtras";
 import { colors, fonts, radii, spacing } from "../theme";
-import type { RootStackParamList, TabParamList } from "../navigation";
+import type { RootStackParamList } from "../navigation";
 
 export function ProfileScreen() {
   const navigation =
@@ -47,15 +47,14 @@ export function ProfileScreen() {
     }, []),
   );
 
-  /** Tapping a review re-opens it for editing (server upserts per shop). */
-  const editReview = async (review: MyReview) => {
+  /**
+   * Opens the review screen inside the Profile tab (so Back returns here):
+   * with reviewId to edit that review, without it to add another visit.
+   */
+  const openReview = async (review: MyReview, mode: "edit" | "another") => {
     try {
       const { shop } = await api.getShop(review.shop_id);
-      // Review lives in the Home tab's stack — jump tabs to reach it.
-      (navigation.getParent() as BottomTabNavigationProp<TabParamList> | undefined)?.navigate(
-        "HomeTab",
-        { screen: "Review", params: { shop } },
-      );
+      navigation.navigate("Review", mode === "edit" ? { shop, reviewId: review.id } : { shop });
     } catch {
       // shop fetch failed; nothing to open
     }
@@ -72,7 +71,7 @@ export function ProfileScreen() {
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <FlatList
         data={reviews}
-        keyExtractor={(r) => r.shop_id}
+        keyExtractor={(r) => r.id}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
         ListHeaderComponent={
@@ -118,7 +117,7 @@ export function ProfileScreen() {
         renderItem={({ item }) => (
           <Pressable
             style={({ pressed }) => [styles.reviewCard, pressed && { opacity: 0.85 }]}
-            onPress={() => void editReview(item)}
+            onPress={() => void openReview(item, "edit")}
           >
             {item.photo_url && (
               <Image source={{ uri: photoUri(item.photo_url) }} style={styles.reviewPhoto} />
@@ -135,11 +134,26 @@ export function ProfileScreen() {
                   Visited {new Date(item.visited_at).toLocaleDateString()}
                 </Text>
               )}
-              {item.order_text && (
-                <Text style={styles.reviewMeta}>Ordered: {item.order_text}</Text>
-              )}
+              <ReviewExtras items={item.items} orderText={item.order_text} amenities={item.amenities} />
               {item.note && <Text style={styles.reviewNote}>{item.note}</Text>}
-              <Text style={styles.editHint}>tap to edit ›</Text>
+              <View style={styles.cardActions}>
+                <Pressable
+                  onPress={() => void openReview(item, "another")}
+                  hitSlop={8}
+                  style={styles.cardAction}
+                >
+                  <Ionicons name="add-circle-outline" size={16} color={colors.accent} />
+                  <Text style={styles.cardActionText}>Add another visit</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void openReview(item, "edit")}
+                  hitSlop={8}
+                  style={styles.cardAction}
+                >
+                  <Ionicons name="create-outline" size={16} color={colors.accent} />
+                  <Text style={styles.cardActionText}>Edit</Text>
+                </Pressable>
+              </View>
             </View>
           </Pressable>
         )}
@@ -153,13 +167,14 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xl, flexGrow: 1 },
   headerBlock: { alignItems: "center", paddingTop: spacing.lg, gap: spacing.xs },
   settingsButton: { position: "absolute", right: 0, top: spacing.lg, zIndex: 1 },
-  editHint: {
-    fontFamily: fonts.medium,
-    fontSize: 12,
-    color: colors.accent,
-    alignSelf: "flex-end",
-    marginTop: 2,
+  cardActions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: spacing.lg,
+    marginTop: spacing.xs,
   },
+  cardAction: { flexDirection: "row", alignItems: "center", gap: 4 },
+  cardActionText: { fontFamily: fonts.medium, fontSize: 13, color: colors.accent },
   avatar: {
     width: 84,
     height: 84,

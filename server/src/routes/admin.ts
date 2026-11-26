@@ -2,9 +2,13 @@ import { timingSafeEqual } from "node:crypto";
 import path from "node:path";
 import express, { Router, type Request, type Response, type NextFunction } from "express";
 import rateLimit from "express-rate-limit";
+import { z } from "zod";
 import { env } from "../config/env";
+import { createFeature, getScale, listFeatures, updateFeature } from "../features/featureMetrics";
+import { FEATURE_STATUSES, METRIC_CATALOG, METRIC_KEYS } from "../features/verdict";
 import { getMetrics } from "../metrics";
-import { getUserTestingSummary } from "../userTesting";
+import { validateBody, validateParams } from "../middleware/validate";
+import { getRatingRows, getUserTestingSummary } from "../userTesting";
 
 /**
  * Founder-only surface. Never referenced by the mobile app.
@@ -56,9 +60,64 @@ adminRouter.get("/metrics", requireAdminToken, async (req, res) => {
   res.json(await getMetrics(range));
 });
 
-/** Satisfaction + engagement per algorithm variant (user testing). */
+/**
+ * Satisfaction + engagement per algorithm variant (user testing), plus every
+ * feed rating (pseudonymous participant id, no emails) for the comments list.
+ */
 adminRouter.get("/user-testing", requireAdminToken, async (_req, res) => {
-  res.json({ variants: await getUserTestingSummary() });
+  const [variants, rows] = await Promise.all([getUserTestingSummary(), getRatingRows()]);
+  const ratings = rows.map(({ shop_ids, ...r }) => ({ ...r, shops_shown: shop_ids.length }));
+  res.json({ variants, ratings });
+});
+
+/* ---------------- Feature success metrics + scale ---------------- */
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "use YYYY-MM-DD");
+const shortText = (max: number) => z.string().trim().min(1).max(max);
+
+const newFeatureSchema = z.object({
+  name: shortText(80),
+  hypothesis: shortText(400),
+  primary_metric: z.enum(METRIC_KEYS),
+  guardrail_metric: z.enum(METRIC_KEYS).nullable().default(null),
+  target_change_pct: z.number().min(0).max(1000).default(10),
+  guardrail_tolerance_pct: z.number().min(0).max(100).default(5),
+  variant: z.string().trim().max(40).nullable().default(null),
+  launched_at: isoDate.nullable().default(null),
+  window_days: z.number().int().min(3).max(90).default(14),
+  notes: z.string().trim().max(1000).nullable().default(null),
+}).refine((f) => f.guardrail_metric !== f.primary_metric, { message: "guardrail must differ from the primary metric" });
+
+const patchSchema = z.object({
+  status: z.enum(FEATURE_STATUSES).optional(),
+  launched_at: isoDate.nullable().optional(),
+  notes: z.string().trim().max(1000).nullable().optional(),
+}).strict();
+
+const idParams = z.object({ id: z.string().regex(/^\d{1,18}$/) });
+
+/** The metric catalog, so the dashboard form never hard-codes metric names. */
+adminRouter.get("/features/catalog", requireAdminToken, (_req, res) => {
+  res.json({ metrics: METRIC_CATALOG, statuses: FEATURE_STATUSES });
+});
+
+adminRouter.get("/features", requireAdminToken, async (_req, res) => {
+  res.json({ features: await listFeatures() });
+});
+
+adminRouter.post("/features", requireAdminToken, validateBody(newFeatureSchema), async (req, res) => {
+  const id = await createFeature(req.body);
+  res.status(201).json({ id });
+});
+
+adminRouter.patch("/features/:id", requireAdminToken, validateParams(idParams), validateBody(patchSchema), async (req, res) => {
+  const ok = await updateFeature(String(req.params.id), req.body);
+  res.status(ok ? 200 : 404).json(ok ? { ok } : { error: "not_found" });
+});
+
+/** Growth + data-volume readiness (when to re-run the algorithm comparison). */
+adminRouter.get("/scale", requireAdminToken, async (_req, res) => {
+  res.json(await getScale());
 });
 
 // The dashboard page itself (no data baked in — everything loads via the

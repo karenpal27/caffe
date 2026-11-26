@@ -24,7 +24,8 @@
 
 import { deriveTrust, type TrustUser } from "../eval/trustStrategies";
 import { buildCosra, diffuse } from "./cosra";
-import { confidenceFor } from "./explain";
+import { matchedAttrs, tagFrequency } from "./contentBased";
+import { buildReason, confidenceFor, detailsFor, fitSuffix, isWeakerMatch } from "./explain";
 import { alpha, distanceGate, haversineMiles, OXY_FALLBACK } from "./scoring";
 import type { Strategy } from "./strategies";
 import type { InteractionRecord, RecommendInput, ScoredShop } from "./types";
@@ -45,14 +46,35 @@ function miles(d: number): string {
   return d < 0.1 ? "right nearby" : `${d.toFixed(1)} mi away`;
 }
 
-export function liveTrustStrategy(name: "cosra" | "tecosra", ctx: LiveTrustContext): Strategy {
+/**
+ * Live arms:
+ *  - cosra: CosRA ranking, graph explanation.
+ *  - tecosra: TECosRA ranking, graph explanation.
+ *  - tecosra_explained (test D): TECosRA's exact ranking, but explained the
+ *    way the Hybrid (A) explains: the user's answers first, what the shop
+ *    stands out for, then one honest line on what actually ranked it. Lets
+ *    the study separate the effect of the explanation from the ranking.
+ */
+export type LiveTrustArm = "cosra" | "tecosra" | "tecosra_explained";
+
+/** The one-line, truthful source of a graph ranking (test D). */
+function rankedByLine(ownPart: number, trustPart: number): string {
+  if (trustPart > 0) return "Ranked by visits from people with taste like yours.";
+  if (ownPart > 0) return "Ranked by visits from people who went where you've been.";
+  return "Ranked by distance: not enough visits yet to do more.";
+}
+
+export function liveTrustStrategy(name: LiveTrustArm, ctx: LiveTrustContext): Strategy {
   const lambda = name === "cosra" ? 0 : LIVE_TECOSRA_LAMBDA;
+  const tasteExplained = name === "tecosra_explained";
   return {
     name,
     description:
       name === "cosra"
         ? "CosRA resource diffusion over Caffe interactions (live test arm)."
-        : `TECosRA, derived trust, static λ = ${lambda} (live test arm).`,
+        : tasteExplained
+          ? `TECosRA ranking (λ = ${lambda}) with Hybrid-style taste explanations (live test arm D).`
+          : `TECosRA, derived trust, static λ = ${lambda} (live test arm).`,
     recommend(input: RecommendInput): ScoredShop[] {
       const model = buildCosra(ctx.positives.map((i) => ({ userId: i.userId, itemId: i.shopId })));
       const own = diffuse(model, ctx.userId);
@@ -65,9 +87,13 @@ export function liveTrustStrategy(name: "cosra" | "tecosra", ctx: LiveTrustConte
       }
 
       const center = input.location ?? OXY_FALLBACK;
-      const confidence = confidenceFor(alpha(input.interactionCount));
+      const a = alpha(input.interactionCount);
       const out: ScoredShop[] = [];
       let maxScore = 0;
+
+      const reasonCtx = { prefs: input.prefs, freq: tagFrequency(input.shops), shopCount: input.shops.length };
+      // For test D: which graph signal actually ranked each shop.
+      const parts = new Map<string, { own: number; trust: number }>();
 
       for (const shop of input.shops) {
         const distanceMi = haversineMiles(center, { lat: shop.lat, lng: shop.lng });
@@ -78,6 +104,7 @@ export function liveTrustStrategy(name: "cosra" | "tecosra", ctx: LiveTrustConte
         const trustPart = trusted.length === 0 ? 0 : (pool.get(shop.id) ?? 0) / trusted.length;
         const score = ownPart + lambda * trustPart;
         maxScore = Math.max(maxScore, score);
+        parts.set(shop.id, { own: ownPart, trust: trustPart });
 
         let reason: string;
         if (ownPart > 0 && trustPart > 0) {
@@ -95,7 +122,8 @@ export function liveTrustStrategy(name: "cosra" | "tecosra", ctx: LiveTrustConte
           score,
           distanceMi,
           reason,
-          confidence: score > 0 ? confidence : "getting_to_know_you",
+          confidence: "getting_to_know_you", // set below, compared with the best-scored shop
+
           // Only the graph signal exists here; reported in the collab slot so the
           // detail screen's breakdown stays truthful.
           contributions: { content: 0, collab: score, quality: 0, context: 0, distanceGate: gate },
@@ -105,10 +133,27 @@ export function liveTrustStrategy(name: "cosra" | "tecosra", ctx: LiveTrustConte
       if (maxScore > 0) for (const s of out) s.contributions.collab = s.score / maxScore;
 
       // Highest diffusion first; shops CosRA can't score fall back to nearest first.
-      return out.sort((a, b) => b.score - a.score || a.distanceMi - b.distanceMi);
+      out.sort((a, b) => b.score - a.score || a.distanceMi - b.distanceMi);
+      // Confidence: shops the graph can't score stay "getting to know you";
+      // the rest are compared with the best-scored shop.
+      for (const s of out) {
+        if (s.score > 0) s.confidence = confidenceFor(a, isWeakerMatch(s.score, maxScore));
+      }
+      // What fits the user's answers, written in feed order (varies the lead).
+      for (const s of out) {
+        const matched = matchedAttrs(input.prefs, s.shop, reasonCtx.freq, reasonCtx.shopCount);
+        if (tasteExplained) {
+          const p = parts.get(s.shop.id) ?? { own: 0, trust: 0 };
+          s.reason = `${buildReason(s.shop, s.contributions, s.distanceMi, matched, reasonCtx)} ${rankedByLine(p.own, p.trust)}`;
+        } else {
+          s.reason += fitSuffix(s.shop, reasonCtx);
+        }
+        s.details = detailsFor(s.shop, matched, reasonCtx);
+      }
+      return out;
     },
   };
 }
 
 /** Variants a facilitator can pick in the app's testing panel. */
-export const TEST_ARMS = ["baseline", "cosra", "tecosra"] as const;
+export const TEST_ARMS = ["baseline", "cosra", "tecosra", "tecosra_explained"] as const;

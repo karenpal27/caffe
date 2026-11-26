@@ -7,7 +7,8 @@
  * The shop vector is 1 for each attr it carries + its price tier.
  */
 
-import type { PriceTier, ShopFeatures, UserPrefs } from "./types";
+import { DRINK_OPTIONS, type BrewPref, type PriceTier, type RankableFactor, type ShopFeatures, type UserPrefs } from "./types";
+import { DEFAULT_SIGMA_MI } from "./scoring";
 
 type Weights = Record<string, number>;
 
@@ -46,6 +47,15 @@ const SWEETNESS_AFFINITY: Record<NonNullable<UserPrefs["sweetness"]>, Weights> =
   not_sweet: { specialty: 0.3, purist: 0.5 },
   a_little: { signature: 0.4 },
   sweet: { signature: 1 },
+};
+/**
+ * Seating (onboarding v3). The catalog tags outdoor seating directly; there is
+ * no indoor tag, so "indoor" leans on roomy and cozy shops instead.
+ */
+const SEATING_AFFINITY: Record<NonNullable<UserPrefs["seatingPref"]>, Weights> = {
+  outdoor: { outdoor_seating: 1, patio: 0.8 },
+  indoor: { spacious: 0.7, cozy: 0.5, upstairs_seating: 0.4 },
+  either: {},
 };
 /** Parking only counts for people who need it ("sometimes" = half weight). */
 const DRIVE_AFFINITY: Weights = { parking_lot: 1, parking_street: 0.4 };
@@ -95,33 +105,87 @@ function addWeights(into: Map<string, number>, w: Weights, scale = 1): void {
   }
 }
 
+/**
+ * Optional ranking of what matters most (onboarding). The top-ranked factor
+ * counts 1.6×, the bottom one 0.6×, evenly spaced in between; anything the
+ * user didn't rank (or a user who skipped ranking) counts 1×.
+ */
+const RANK_TOP = 1.6;
+const RANK_BOTTOM = 0.6;
+
+export function factorWeight(prefs: UserPrefs, factor: RankableFactor): number {
+  const ranking = prefs.factorRanking;
+  if (!ranking || ranking.length === 0) return 1;
+  const i = ranking.indexOf(factor);
+  if (i === -1) return 1;
+  if (ranking.length === 1) return RANK_TOP;
+  return RANK_TOP - ((RANK_TOP - RANK_BOTTOM) * i) / (ranking.length - 1);
+}
+
+/** Distance decay σ: ranking distance higher makes nearby shops count more. */
+export function distanceSigma(prefs: UserPrefs): number {
+  return DEFAULT_SIGMA_MI / factorWeight(prefs, "distance");
+}
+
+/** The drinks to match: every pick, or none when the user chose all of them ("All"). */
+export function drinkList(prefs: UserPrefs): BrewPref[] {
+  const picks = prefs.brewPrefs && prefs.brewPrefs.length > 0 ? prefs.brewPrefs : [prefs.brewPref];
+  const all = DRINK_OPTIONS.every((d) => picks.includes(d));
+  return all ? [] : picks;
+}
+
+export type VectorGroup = RankableFactor | "dietary";
+
+/**
+ * The user's preference weights, split by the question they came from. The
+ * full vector is their sum; explain.ts uses the split to say which answer a
+ * matched feature came from.
+ */
+export function prefsGroups(prefs: UserPrefs): Map<VectorGroup, Map<string, number>> {
+  const groups = new Map<VectorGroup, Map<string, number>>();
+  const add = (g: VectorGroup, w: Weights, scale = 1) => {
+    let m = groups.get(g);
+    if (!m) groups.set(g, (m = new Map()));
+    addWeights(m, w, scale);
+  };
+
+  // Several drinks share the drink weight; "All" adds nothing.
+  const drinks = drinkList(prefs);
+  for (const d of drinks) add("drink", BREW_AFFINITY[d], factorWeight(prefs, "drink") / drinks.length);
+
+  add("purpose", USE_AFFINITY[prefs.primaryUse], factorWeight(prefs, "purpose"));
+  for (const diet of prefs.dietary) {
+    const affinity = DIETARY_AFFINITY[diet];
+    if (affinity) add("dietary", affinity);
+  }
+  if (prefs.workNeed) {
+    add("work", WORK_AFFINITY[prefs.workNeed], factorWeight(prefs, "work"));
+  } else if (prefs.needsWifiOutlets) {
+    add("work", { wifi: 1, work_friendly: 0.8 }, factorWeight(prefs, "work"));
+  }
+  if (prefs.noisePref) add("noise", NOISE_AFFINITY[prefs.noisePref], factorWeight(prefs, "noise"));
+  if (prefs.foodPref) add("food", FOOD_AFFINITY[prefs.foodPref], factorWeight(prefs, "food"));
+  if (prefs.sweetness) add("sweetness", SWEETNESS_AFFINITY[prefs.sweetness], factorWeight(prefs, "sweetness"));
+  if (prefs.seatingPref) add("seating", SEATING_AFFINITY[prefs.seatingPref], factorWeight(prefs, "seating"));
+  const parking = prefs.parkingNeed ?? (prefs.transport === "drive" ? "yes" : "no");
+  if (parking === "yes") add("parking", DRIVE_AFFINITY, factorWeight(prefs, "parking"));
+  else if (parking === "sometimes") add("parking", DRIVE_AFFINITY, 0.5 * factorWeight(prefs, "parking"));
+  // Price: full weight on the tolerated tier, half weight on cheaper tiers.
+  const tolIdx = PRICE_TIERS.indexOf(prefs.priceTolerance);
+  const price: Weights = {};
+  for (let i = 0; i <= tolIdx; i++) {
+    const tier = PRICE_TIERS[i];
+    if (tier !== undefined) price[priceDim(tier)] = i === tolIdx ? 1 : 0.5;
+  }
+  add("price", price, factorWeight(prefs, "price"));
+  return groups;
+}
+
 /** Build the user's weighted feature vector from onboarding preferences. */
 export function prefsToVector(prefs: UserPrefs): Map<string, number> {
   const v = new Map<string, number>();
-  addWeights(v, BREW_AFFINITY[prefs.brewPref]);
-  addWeights(v, USE_AFFINITY[prefs.primaryUse]);
-  for (const diet of prefs.dietary) {
-    const affinity = DIETARY_AFFINITY[diet];
-    if (affinity) addWeights(v, affinity);
-  }
-  if (prefs.workNeed) {
-    addWeights(v, WORK_AFFINITY[prefs.workNeed]);
-  } else if (prefs.needsWifiOutlets) {
-    addWeights(v, { wifi: 1, work_friendly: 0.8 });
-  }
-  if (prefs.noisePref) addWeights(v, NOISE_AFFINITY[prefs.noisePref]);
-  if (prefs.foodPref) addWeights(v, FOOD_AFFINITY[prefs.foodPref]);
-  if (prefs.sweetness) addWeights(v, SWEETNESS_AFFINITY[prefs.sweetness]);
-  const parking = prefs.parkingNeed ?? (prefs.transport === "drive" ? "yes" : "no");
-  if (parking === "yes") addWeights(v, DRIVE_AFFINITY);
-  else if (parking === "sometimes") addWeights(v, scaleWeights(DRIVE_AFFINITY, 0.5));
-  // Price: full weight on the tolerated tier, half weight on cheaper tiers.
-  const tolIdx = PRICE_TIERS.indexOf(prefs.priceTolerance);
-  for (let i = 0; i <= tolIdx; i++) {
-    const tier = PRICE_TIERS[i];
-    if (tier !== undefined) {
-      v.set(priceDim(tier), i === tolIdx ? 1 : 0.5);
-    }
+  for (const g of prefsGroups(prefs).values()) {
+    for (const [k, w] of g) v.set(k, (v.get(k) ?? 0) + w);
   }
   return v;
 }
@@ -189,13 +253,53 @@ export function contextMatch(prefs: UserPrefs, shop: ShopFeatures): number {
   return signals.reduce((s, x) => s + x, 0) / signals.length;
 }
 
+/** A shop feature that matched the user's answers, and which answer it came from. */
+export interface MatchedAttr {
+  attr: string;
+  group: VectorGroup;
+  /** User weight × how rare the feature is in the catalog (for ordering). */
+  strength: number;
+  /** Weight from the single answer it is credited to (weak links < 0.4 aren't shown). */
+  weight: number;
+}
+
+/** How many shops in the catalog carry each attr (for "what stands out"). */
+export function tagFrequency(shops: readonly ShopFeatures[]): Map<string, number> {
+  const f = new Map<string, number>();
+  for (const s of shops) for (const a of new Set(s.attrs)) f.set(a, (f.get(a) ?? 0) + 1);
+  return f;
+}
+
+/** 1 for a feature every shop has, rising for rarer ones (smoothed IDF). */
+export function rarity(attr: string, freq: ReadonlyMap<string, number>, shopCount: number): number {
+  return 1 + Math.log((shopCount + 1) / ((freq.get(attr) ?? 0) + 1));
+}
+
 /**
- * The attrs that actually matched the user's vector, strongest first —
- * consumed by explain.ts to say WHY a shop surfaced.
+ * The attrs that actually matched the user's answers, strongest first —
+ * consumed by explain.ts to say WHY a shop surfaced. Strength is the weight
+ * from the answer it's credited to (which includes the user's ranking) times
+ * rarity, so a feature most shops share (wifi) stops leading every card.
  */
-export function matchedAttrs(prefs: UserPrefs, shop: ShopFeatures): string[] {
-  const userVec = prefsToVector(prefs);
-  return shop.attrs
-    .filter((attr) => (userVec.get(attr) ?? 0) > 0)
-    .sort((x, y) => (userVec.get(y) ?? 0) - (userVec.get(x) ?? 0));
+export function matchedAttrs(
+  prefs: UserPrefs,
+  shop: ShopFeatures,
+  freq?: ReadonlyMap<string, number>,
+  shopCount = 0,
+): MatchedAttr[] {
+  const groups = prefsGroups(prefs);
+  const out: MatchedAttr[] = [];
+  for (const attr of new Set(shop.attrs)) {
+    let best: { group: VectorGroup; w: number } | null = null;
+    for (const [group, weights] of groups) {
+      const w = weights.get(attr) ?? 0;
+      if (w > 0 && (!best || w > best.w)) best = { group, w };
+    }
+    if (!best) continue;
+    // Credited to one answer only, so a feature several answers point at
+    // (work-friendly: study + wifi + quiet) doesn't crowd out everything else.
+    const r = freq && shopCount > 0 ? rarity(attr, freq, shopCount) : 1;
+    out.push({ attr, group: best.group, strength: best.w * r, weight: best.w });
+  }
+  return out.sort((x, y) => y.strength - x.strength || x.attr.localeCompare(y.attr));
 }

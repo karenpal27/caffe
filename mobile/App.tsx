@@ -23,6 +23,7 @@ import { ReviewScreen } from "./src/screens/ReviewScreen";
 import { CityCollectionScreen } from "./src/screens/CityCollectionScreen";
 import { SavedScreen } from "./src/screens/SavedScreen";
 import { SettingsScreen } from "./src/screens/SettingsScreen";
+import { DislikedShopsScreen } from "./src/screens/DislikedShopsScreen";
 import { ShopDetailScreen } from "./src/screens/ShopDetailScreen";
 import { SessionProvider, useSession } from "./src/state/session";
 import { colors, fonts } from "./src/theme";
@@ -53,6 +54,8 @@ function SavedStack() {
   return (
     <Stack.Navigator screenOptions={stackScreenOptions}>
       <Stack.Screen name="Saved" component={SavedScreen} options={{ headerShown: false }} />
+      {/* Reviews open inside the tab you're in, so Back returns there (not to Home). */}
+      <Stack.Screen name="Review" component={ReviewScreen} options={{ title: "", headerShown: false }} />
       <Stack.Screen
         name="CityCollection"
         component={CityCollectionScreen}
@@ -67,6 +70,12 @@ function ProfileStack() {
     <Stack.Navigator screenOptions={stackScreenOptions}>
       <Stack.Screen name="Profile" component={ProfileScreen} options={{ headerShown: false }} />
       <Stack.Screen name="Settings" component={SettingsScreen} options={{ title: "Settings" }} />
+      <Stack.Screen
+        name="DislikedShops"
+        component={DislikedShopsScreen}
+        options={{ title: "Shops you didn't like" }}
+      />
+      <Stack.Screen name="Review" component={ReviewScreen} options={{ title: "", headerShown: false }} />
     </Stack.Navigator>
   );
 }
@@ -86,6 +95,9 @@ function AddButton({ onPress }: { onPress?: () => void }) {
 function Tabs() {
   return (
     <Tab.Navigator
+      // Back from a tab (e.g. after posting from +) returns to the tab you came
+      // from, not always to Home.
+      backBehavior="history"
       screenOptions={{
         headerShown: false,
         tabBarShowLabel: false,

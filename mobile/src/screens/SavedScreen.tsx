@@ -4,13 +4,11 @@
  */
 
 import { useNavigation } from "@react-navigation/native";
-import type { BottomTabNavigationProp } from "@react-navigation/bottom-tabs";
 import { useCallback, useState } from "react";
 import { useFocusEffect } from "@react-navigation/native";
 import {
   ActivityIndicator,
   FlatList,
-  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -18,13 +16,12 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { api, type CityCollection, type Shop } from "../api/client";
-import { placeholderPhoto } from "../components/ShopCard";
+import { ShopPhoto } from "../components/ShopPhoto";
 import { colors, fonts, radii, spacing } from "../theme";
-import type { RootStackParamList, TabParamList } from "../navigation";
+import type { RootStackParamList } from "../navigation";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 
 export function SavedScreen() {
-  const navigation = useNavigation<BottomTabNavigationProp<TabParamList, "SavedTab">>();
   const stackNav =
     useNavigation<NativeStackNavigationProp<RootStackParamList, "Saved">>();
   const [shops, setShops] = useState<Shop[] | null>(null);
@@ -96,7 +93,7 @@ export function SavedScreen() {
                 </View>
                 <Text style={styles.savedHeading}>Saved shops</Text>
               </View>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             <Text style={styles.empty}>
@@ -107,11 +104,11 @@ export function SavedScreen() {
             <Pressable
               style={styles.card}
               onPress={() =>
-                navigation.navigate("HomeTab", { screen: "Review", params: { shop: item } })
+                stackNav.navigate("Review", { shop: item })
               }
             >
               {/* Album-art style thumbnail, Spotify-row layout */}
-              <Image source={{ uri: placeholderPhoto(item.id) }} style={styles.thumb} />
+              <ShopPhoto name={item.name} style={styles.thumb} compact />
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{item.name}</Text>
                 <Text style={styles.meta}>

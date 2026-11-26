@@ -12,7 +12,7 @@ collectionsRouter.get("/", requireAuth, async (req: AuthedRequest, res) => {
   const rows = await query(
     `SELECT s.city,
             count(*)::int AS total_shops,
-            count(r.id)::int AS visited,
+            count(r.rating)::int AS visited,
             count(*) FILTER (
               WHERE EXISTS (
                 SELECT 1 FROM interactions i
@@ -20,8 +20,13 @@ collectionsRouter.get("/", requireAuth, async (req: AuthedRequest, res) => {
               )
             )::int AS saved
      FROM shops s
-     LEFT JOIN reviews r ON r.shop_id = s.id AND r.user_id = $1
-     WHERE s.active OR r.id IS NOT NULL -- hidden shops stay only in passports that visited them
+     LEFT JOIN LATERAL (
+       -- Latest review only: a shop reviewed on several visits counts once.
+       SELECT rv.rating FROM reviews rv
+       WHERE rv.shop_id = s.id AND rv.user_id = $1
+       ORDER BY rv.created_at DESC, rv.id DESC LIMIT 1
+     ) r ON true
+     WHERE s.active OR r.rating IS NOT NULL -- hidden shops stay only in passports that visited them
      GROUP BY s.city
      ORDER BY visited DESC, s.city`,
     [req.userId],
@@ -40,8 +45,13 @@ collectionsRouter.get("/:city", requireAuth, async (req: AuthedRequest, res) => 
               WHERE i.user_id = $1 AND i.shop_id = s.id AND i.type = 'save'
             ) AS saved
      FROM shops s
-     LEFT JOIN reviews r ON r.shop_id = s.id AND r.user_id = $1
-     WHERE s.city = $2 AND (s.active OR r.id IS NOT NULL)
+     LEFT JOIN LATERAL (
+       -- Latest review only: a shop reviewed on several visits counts once.
+       SELECT rv.rating FROM reviews rv
+       WHERE rv.shop_id = s.id AND rv.user_id = $1
+       ORDER BY rv.created_at DESC, rv.id DESC LIMIT 1
+     ) r ON true
+     WHERE s.city = $2 AND (s.active OR r.rating IS NOT NULL)
      ORDER BY r.rating DESC NULLS LAST, s.rating DESC`,
     [req.userId, city],
   );

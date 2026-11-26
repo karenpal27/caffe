@@ -5,12 +5,14 @@ import type { Recommendation, Shop } from "./api/client";
 export type RootStackParamList = {
   Discover: undefined;
   ShopDetail: { recommendation: Recommendation };
-  Review: { shop?: Shop } | undefined;
+  /** reviewId → edit that review; otherwise a new review (one per visit). */
+  Review: { shop?: Shop; reviewId?: string } | undefined;
   Map: undefined;
   Saved: undefined;
   CityCollection: { city: string };
   Profile: undefined;
   Settings: undefined;
+  DislikedShops: undefined;
 };
 
 /**
